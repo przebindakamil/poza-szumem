@@ -14,6 +14,8 @@ if (path.dirname(output) !== process.cwd()) throw new Error('Invalid output dire
 await fs.rm(output, { recursive: true, force: true });
 await fs.mkdir(output, { recursive: true });
 const settings = JSON.parse(await fs.readFile('content/editorial.json', 'utf8'));
+const readingPathsSource = await fs.readFile('content/reading-paths.json', 'utf8');
+const readingPathsFile = 'sciezki-czytania.html';
 const tagline = 'Teksty do których warto wracać.';
 const site = new URL(settings.siteUrl);
 if (site.protocol !== 'https:' || !site.pathname.endsWith('/')) throw new Error('siteUrl must be an HTTPS directory URL');
@@ -360,7 +362,7 @@ await sharp(brand).resize(512, 512).png().toFile(path.join(output, 'assets/icon-
 const manifest = JSON.parse(await fs.readFile('manifest.webmanifest', 'utf8'));
 manifest.icons = [{ src: 'assets/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: 'assets/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }];
 await fs.writeFile(path.join(output, 'manifest.webmanifest'), JSON.stringify(manifest, null, 2));
-const version = createHash('sha256').update(await fs.readFile('script.js')).update(await fs.readFile('styles.css')).update(await fs.readFile('scripts/icons.mjs')).update(brand).update(await fs.readFile('content/editorial.json')).update(JSON.stringify(records.map(record => [record.slug, record.date, record.title, record.excerpt, record.visualMotif, record.visualAlt, record.image]))).digest('hex').slice(0, 12);
+const version = createHash('sha256').update(await fs.readFile('script.js')).update(await fs.readFile('styles.css')).update(await fs.readFile('scripts/icons.mjs')).update(brand).update(await fs.readFile('content/editorial.json')).update(readingPathsSource).update(JSON.stringify(records.map(record => [record.slug, record.date, record.title, record.excerpt, record.visualMotif, record.visualAlt, record.image]))).digest('hex').slice(0, 12);
 
 const canonicalUrl = file => new URL(file.replace(/(^|\/)index\.html$/, '$1'), site).href;
 
@@ -424,7 +426,7 @@ async function writePage($, file) {
   if (!$('.primary-nav').length) $('.header-actions').before('<nav class="primary-nav" aria-label="Główna nawigacja"></nav>');
   $('.primary-nav').html('<a href="index.html#artykuly" data-library-view>Biblioteka</a><a href="kategorie/index.html">Kategorie</a><a href="index.html#saved" data-saved-view>Zapisane</a>');
   if (file.startsWith('kategorie/')) $('.primary-nav a[href="kategorie/index.html"]').attr('aria-current', 'page');
-  $('footer').html('<span>Poza Szumem</span><nav aria-label="Stopka"><a href="wybor-tygodnia.html">Wybór tygodnia</a><a href="serie/index.html">Serie</a><a href="feed.xml">RSS</a></nav>');
+  $('footer').html('<span>Poza Szumem</span><nav aria-label="Stopka"><a href="wybor-tygodnia.html">Wybór tygodnia</a><a href="serie/index.html">Serie</a>' + (readingPaths.length ? '<a href="' + readingPathsFile + '">Ścieżki czytania</a>' : '') + '<a href="feed.xml">RSS</a></nav>');
   $('input[name="library-view"]').each((_, node) => {
     const input = $(node);
     const list = input.attr('value') === 'list';
@@ -438,6 +440,26 @@ async function writePage($, file) {
   await fs.mkdir(path.dirname(target), { recursive: true });
   await fs.writeFile(target, $.html());
 }
+
+const articleBySlug = new Map(records.map(record => [record.slug, record]));
+const pathIds = new Set();
+const hasText = value => typeof value === 'string' && value.trim().length > 0;
+const readingPaths = JSON.parse(readingPathsSource).flatMap(({ id, title, intro, entries }) => {
+  if (typeof id !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || pathIds.has(id) || !hasText(title) || !hasText(intro) || !Array.isArray(entries) || entries.length < 2) {
+    throw new Error('Invalid reading path: ' + id);
+  }
+  pathIds.add(id);
+  const used = new Set();
+  const items = entries.map(({ slug, note }) => {
+    const article = articleBySlug.get(slug);
+    if (!article || used.has(slug) || !hasText(note)) throw new Error('Invalid reading path entry: ' + id + ' / ' + slug);
+    used.add(slug);
+    return { article, note };
+  });
+  // An incomplete path stays hidden until every text is public.
+  if (items.some(({ article }) => article.date > warsawToday)) return [];
+  return [{ id, title, intro, items, minutes: items.reduce((total, { article }) => total + article.minutes, 0) }];
+});
 
 const keywordSet = record => {
   const raw = Array.isArray(record.keywords) ? record.keywords : String(record.keywords || '').split(',');
@@ -461,6 +483,13 @@ const relatedFor = record => {
     .slice(0, 3)
     .map(item => item.candidate);
 };
+
+function pathLink(record) {
+  const links = readingPaths.filter(route => route.items.some(item => item.article.slug === record.slug));
+  return links.map(({ id, title }) =>
+    '<p class="article-path-link"><a href="' + readingPathsFile + '#' + id + '">Ścieżka czytania: ' + escape(title) + '</a></p>'
+  ).join('');
+}
 
 for (const record of publishedRecords) {
   const $ = record.$;
@@ -588,6 +617,7 @@ for (const record of publishedRecords) {
           '<h2 id="related-heading">Jeszcze kilka rzeczy, które mogą Cię zainteresować</h2>' +
         '</div>' +
         '<div class="related-list">' + relatedCards + '</div>' +
+        pathLink(record) +
       '</section>'
     );
   }
@@ -603,6 +633,9 @@ const newest = publishedRecords[0];
 if (newest) home('.hero-discovery').prepend(
   '<a class="latest-article-link" href="artykuly/' + newest.slug + '.html" aria-label="Najnowszy tekst · ' +
   newest.minutes + ' min: ' + escape(newest.title) + '">Najnowszy tekst <span>· ' + newest.minutes + ' min</span></a>'
+);
+if (readingPaths.length) home('.hero-discovery').append(
+  '<a class="reading-paths-link" href="' + readingPathsFile + '">Ścieżki czytania <span aria-hidden="true">↗</span></a>'
 );
 home('.library-count').text(textCount(publishedRecords.length));
 home('.library').after(home('.categories-section'));
@@ -643,6 +676,38 @@ metadata(home, 'Poza Szumem — teksty warte uwagi', 'Spokojna biblioteka esejó
 await writePage(home, 'index.html');
 
 const pageFiles = ['index.html', ...publishedRecords.map(record => 'artykuly/' + record.slug + '.html')];
+if (readingPaths.length) {
+  const $ = load(homepage);
+  $('body').removeClass('home');
+  $('.hero h1').text('Ścieżki czytania');
+  const description = 'Kilka tekstów w dobranej kolejności. Wybierz temat i czytaj w swoim tempie.';
+  $('.hero p').text(description);
+  $('.hero-orbit, .hero-discovery, .featured-reading, .library, .categories-section, .search-toggle').remove();
+  $('main').append(
+    '<div class="wrap reading-paths">' +
+      '<nav class="reading-paths-jump" aria-label="Przejdź do ścieżki"><ul>' +
+        readingPaths.map(({ id, title }) => '<li><a href="#' + id + '">' + escape(title) + '</a></li>').join('') +
+      '</ul></nav>' +
+      readingPaths.map(({ id, title, intro, items, minutes }) =>
+        '<section class="reading-path" aria-labelledby="' + id + '">' +
+          '<h2 id="' + id + '" tabindex="-1">' + escape(title) + '</h2>' +
+          '<p class="reading-path-meta">' + textCount(items.length) + ' · ' + minutes + ' min łącznie</p>' +
+          '<p class="reading-path-intro">' + escape(intro) + '</p>' +
+          '<ol>' + items.map(({ article, note }) =>
+            '<li><h3><a href="artykuly/' + article.slug + '.html">' + escape(article.title) + '</a></h3>' +
+              '<span class="reading-path-meta">' + article.minutes + ' min czytania</span>' +
+              '<p>' + escape(note) + '</p></li>'
+          ).join('') + '</ol>' +
+        '</section>'
+      ).join('') +
+    '</div>'
+  );
+  metadata($, 'Ścieżki czytania — Poza Szumem', description, readingPathsFile, {
+    '@type': 'CollectionPage', name: 'Ścieżki czytania', url: canonicalUrl(readingPathsFile), inLanguage: 'pl'
+  });
+  await writePage($, readingPathsFile);
+  pageFiles.push(readingPathsFile);
+}
 function collection(title, excerpt, subset, file, category) {
   const $ = load(homepage);
   $('body').removeClass('home');

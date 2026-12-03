@@ -147,3 +147,7 @@ Teksty nie muszą być sztucznie wydłużane. Jeśli temat daje materiał na 4�
 ## Zdjęcia artykułów
 
 Domyślnie używamy prawdziwych fotografii związanych z treścią, preferencyjnie z Wikimedia Commons. Jeśli nie ma dobrego legalnego zdjęcia, artykuł publikuje się bez hero. Automatyczne abstrakcyjne grafiki nie są już domyślnym fallbackiem; szczegóły w `content/_visual-style.md`.
+
+### Ścieżki czytania
+
+W `content/reading-paths.json` kolejność wpisów wyznacza kolejność lektury. Przy każdym tekście dopisz jedno zdanie, które wyjaśnia jego miejsce w ścieżce. Używaj istniejących slugów; cała ścieżka pojawia się dopiero po publikacji wszystkich jej tekstów. Nie zmieniaj identyfikatora opublikowanej ścieżki, bo jest częścią jej adresu.
