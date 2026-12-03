@@ -2,6 +2,9 @@ const CACHE_PREFIX = 'poza-szumem-';
 const CACHE_NAME = CACHE_PREFIX + '366f150c9f38';
 const ARTICLE_CACHE = CACHE_PREFIX + 'articles-v1';
 const ROOT = new URL('./', self.location.href);
+const ARTICLES_PATH = new URL('artykuly/', ROOT).pathname;
+const PHOTO_PATH = new URL('assets/articles/responsive/', ROOT).pathname;
+const isReadingAsset = url => url.pathname.startsWith(ARTICLES_PATH) || url.pathname.startsWith(PHOTO_PATH);
 const CORE = ['./', 'index.html', 'styles.css?v=366f150c9f38', 'script.js?v=366f150c9f38',
   'manifest.webmanifest', 'icon.svg', 'icon-192.svg', 'icon-512.svg', 'assets/lucide.min.js', 'assets/icon-192.png', 'assets/icon-512.png'].map(path => new URL(path, ROOT).href);
 
@@ -17,8 +20,8 @@ async function timedFetch(request) {
 
 async function remember(request, response) {
   if (response?.ok && response.type !== 'opaque') {
-    const article = new URL(typeof request === 'string' ? request : request.url, ROOT).pathname.startsWith(new URL('artykuly/', ROOT).pathname);
-    const cache = await caches.open(article ? ARTICLE_CACHE : CACHE_NAME);
+    const persistent = isReadingAsset(new URL(typeof request === 'string' ? request : request.url, ROOT));
+    const cache = await caches.open(persistent ? ARTICLE_CACHE : CACHE_NAME);
     await cache.put(request, response.clone());
   }
 }
@@ -38,7 +41,7 @@ self.addEventListener('activate', event => {
     for (const key of keys.filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME && key !== ARTICLE_CACHE)) {
       const old = await caches.open(key);
       for (const request of await old.keys()) {
-        if (new URL(request.url).pathname.startsWith(new URL('artykuly/', ROOT).pathname) && !(await articles.match(request))) {
+        if (isReadingAsset(new URL(request.url)) && !(await articles.match(request))) {
           const response = await old.match(request);
           if (response) await articles.put(request, response);
         }
@@ -55,8 +58,8 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (url.origin !== ROOT.origin || !url.pathname.startsWith(ROOT.pathname)) return;
   event.respondWith((async () => {
-    const article = url.pathname.startsWith(new URL('artykuly/', ROOT).pathname);
-    const cache = await caches.open(article ? ARTICLE_CACHE : CACHE_NAME);
+    const article = url.pathname.startsWith(ARTICLES_PATH);
+    const cache = await caches.open(isReadingAsset(url) ? ARTICLE_CACHE : CACHE_NAME);
     const offlineResponse = async saved => {
       if (!article) return saved;
       const html = (await saved.text())

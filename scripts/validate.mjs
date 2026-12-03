@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { load } from 'cheerio';
+import { PHOTO_BUDGET } from './article-photos.mjs';
 const root = path.resolve('_site');
 const catalog = JSON.parse(await fs.readFile(path.join(root, 'data/articles.json'), 'utf8'));
 assert(catalog.length >= 19, 'Archive must be preserved');
@@ -68,6 +69,31 @@ for (const file of (await walk(root)).filter(file => file.endsWith('.html') && !
       assert($('.article-hero-media img').attr('alt')?.trim(), file + ': hero image alt');
       const heroSrc = $('.article-hero-media img').attr('src') || '';
       assert(heroSrc && (/^(https?:)/.test(heroSrc) || /assets\/articles\//.test(heroSrc)), file + ': editorial hero asset');
+    }
+    const photo = $('[data-optimized-photo] img');
+    if (photo.length) {
+      const current = new URL(relativeFile, 'https://local.test/');
+      assert(Number(photo.attr('width')) > 0 && Number(photo.attr('height')) > 0, file + ': photo dimensions');
+      const variants = (photo.attr('srcset') || '').split(',').map(value => value.trim().split(/\s+/));
+      assert(photo.attr('sizes') && variants.length, file + ': responsive variants');
+      assert(variants.some(([name]) => name === photo.attr('src')), file + ': fallback must be a responsive variant');
+      const seenWidths = new Set();
+      for (const [name, descriptor] of variants) {
+        const url = new URL(name, current);
+        assert(url.origin === current.origin && /^\/assets\/articles\/responsive\/[^/]+\.webp$/.test(url.pathname), file + ': nonlocal photo');
+        assert(/^[1-9]\d*w$/.test(descriptor || '') && !seenWidths.has(descriptor), file + ': invalid srcset width');
+        seenWidths.add(descriptor);
+        const info = await fs.stat(path.join(root, url.pathname.slice(1)));
+        assert(info.isFile() && info.size > 0 && info.size <= PHOTO_BUDGET, file + ': image budget for ' + name);
+      }
+      const social = new URL($('meta[property="og:image"]').attr('content'));
+      const originalHost = new URL($('link[rel="canonical"]').attr('href')).host;
+      assert(social.host === originalHost && /\/assets\/articles\/responsive\/[^/]+-social\.jpg$/.test(social.pathname), file + ': local photo share image');
+      assert((await fs.stat(path.join(root, 'assets/articles/responsive', path.basename(social.pathname)))).size <= 180_000, file + ': share image budget');
+      const article = catalog.find(entry => entry.slug === path.basename(relativeFile, '.html'));
+      if (article?.imageSourceUrl?.startsWith('https://commons.wikimedia.org/')) {
+        assert($('[data-optimized-photo] figcaption a').length === 2, file + ': source and license links');
+      }
     }
     assert($('meta[property="og:image"]').attr('content'), file + ': article social image');
   }
