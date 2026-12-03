@@ -7,9 +7,18 @@ const empty = document.querySelector('#empty-state');
 const categoryMenu = document.querySelector('.category-menu');
 const categorySummary = categoryMenu?.querySelector('summary');
 const LIBRARY_STATE_KEY = 'poza-szumem-library-v1';
+const SAVED_VIEW_STATE_KEY = 'poza-szumem-saved-view-v1';
 const isLibraryHome = document.body.classList.contains('home') && cards.length > 0;
-let libraryState = {};
-if (isLibraryHome) { try { libraryState = JSON.parse(sessionStorage.getItem(LIBRARY_STATE_KEY) || '{}') || {}; } catch (_) {} }
+let savedOnly = isLibraryHome && location.hash === '#saved';
+function readLibraryState(saved) {
+  if (!isLibraryHome) return {};
+  try {
+    const state = JSON.parse(sessionStorage.getItem(saved ? SAVED_VIEW_STATE_KEY : LIBRARY_STATE_KEY) || '{}');
+    // Older versions saved both views under the library key; don't migrate saved filters into the library.
+    return state && typeof state === 'object' && (saved || state.saved !== true) ? state : {};
+  } catch (_) { return {}; }
+}
+let libraryState = readLibraryState(savedOnly);
 const knownCategories = new Set(cards.map(card => card.dataset.category));
 const BOOKMARKS_KEY = 'poza-szumem-bookmarks-v1';
 const POSITIONS_KEY = 'poza-szumem-positions-v1';
@@ -25,7 +34,6 @@ try {
     }
   }
 } catch (_) {}
-let savedOnly = location.hash === '#saved';
 let activeFilter = knownCategories.has(document.body.dataset.category) ? document.body.dataset.category : (knownCategories.has(libraryState.category) ? libraryState.category : 'all');
 const sortControl = document.querySelector('#article-sort');
 if (sortControl && ['newest', 'shortest', 'longest'].includes(libraryState.sort)) sortControl.value = libraryState.sort;
@@ -46,7 +54,7 @@ function applyLibraryView() {
 function saveLibraryState() {
   if (!isLibraryHome) return;
   const state = { category: activeFilter, search: search?.value || '', sort: sortControl?.value || 'newest', view: libraryView, unread: unreadOnly, saved: savedOnly, scrollY: window.scrollY };
-  try { sessionStorage.setItem(LIBRARY_STATE_KEY, JSON.stringify(state)); } catch (_) {}
+  try { sessionStorage.setItem(savedOnly ? SAVED_VIEW_STATE_KEY : LIBRARY_STATE_KEY, JSON.stringify(state)); } catch (_) {}
 }
 viewControls.forEach(input => input.addEventListener('change', () => {
   libraryView = input.value;
@@ -56,12 +64,14 @@ viewControls.forEach(input => input.addEventListener('change', () => {
 applyLibraryView();
 window.addEventListener('pagehide', saveLibraryState);
 window.addEventListener('pageshow', event => {
-  if (isLibraryHome && savedOnly !== (location.hash === '#saved')) {
-    savedOnly = location.hash === '#saved';
-    updateArticles();
-  }
-  if (!event.persisted && isLibraryHome && Number.isFinite(libraryState.scrollY) && libraryState.scrollY > 0 && !location.hash.startsWith('#category/')) {
-    setTimeout(() => window.scrollTo(0, libraryState.scrollY), 0);
+  if (!isLibraryHome) return;
+  if (switchLibraryView(location.hash === '#saved')) updateArticles();
+  if (event.persisted || location.hash.startsWith('#category/')) return;
+  if (Number.isFinite(libraryState.scrollY) && libraryState.scrollY > 0) {
+    const scrollY = libraryState.scrollY;
+    setTimeout(() => window.scrollTo(0, scrollY), 0);
+  } else if (savedOnly) {
+    document.querySelector('#artykuly')?.scrollIntoView({ block: 'start' });
   }
 });
 
@@ -171,7 +181,7 @@ if (discoverButton) {
   discoverButton.type = 'button';
   discoverButton.className = 'discover-random';
   discoverButton.innerHTML = '<span aria-hidden="true">↝</span> Odkryj coś nowego';
-  discoverButton.setAttribute('aria-label', 'Otwórz losowy nieprzeczytany artykuł');
+  discoverButton.setAttribute('aria-description', 'Otwiera losowy artykuł. W pierwszej kolejności wybiera nieprzeczytane.');
   discoverButton.addEventListener('click', () => {
     const available = cards.map(card => {
       const link = card.querySelector('.card-link')?.getAttribute('href') || '';
@@ -265,7 +275,9 @@ function updateArticles() {
   if (clearFilters) clearFilters.hidden = !(activeFilter !== (document.body.dataset.category || 'all') || search?.value || unreadOnly);
   if (empty) {
     empty.hidden = visible !== 0;
-    empty.textContent = savedOnly ? 'Brak zapisanych artykułów pasujących do filtrów.' : 'Nie znaleziono artykułów. Zmień wyszukiwanie lub filtry.';
+    empty.textContent = savedOnly
+      ? (bookmarks.size ? 'Brak zapisanych artykułów pasujących do filtrów.' : 'Nie masz jeszcze zapisanych tekstów w tej przeglądarce.')
+      : 'Nie znaleziono artykułów. Zmień wyszukiwanie lub filtry.';
   }
 }
 
@@ -283,8 +295,8 @@ filters.forEach(button => button.addEventListener('click', () => {
 
 sortControl?.addEventListener('change', updateArticles);
 function openCategory(id) {
-  savedOnly = false;
   if (!knownCategories.has(id)) return;
+  switchLibraryView(false);
   activeFilter = id;
   if (search) search.value = '';
   unreadOnly = false;
@@ -293,39 +305,42 @@ function openCategory(id) {
   document.querySelector('#artykuly')?.scrollIntoView({ block: 'start' });
 }
 document.querySelectorAll('[data-category-link]').forEach(link => link.addEventListener('click', () => openCategory(link.dataset.categoryLink)));
-function showSavedArticles(active) {
-  if (!isLibraryHome) {
-    try {
-      const state = JSON.parse(sessionStorage.getItem(LIBRARY_STATE_KEY) || '{}') || {};
-      sessionStorage.setItem(LIBRARY_STATE_KEY, JSON.stringify({ ...state, saved: active, category: 'all', search: '', unread: false, scrollY: 0 }));
-    } catch (_) {}
-  }
-  savedOnly = active;
-  activeFilter = 'all';
-  if (search) search.value = '';
-  unreadOnly = false;
-  if (unreadFilter) { unreadFilter.classList.remove('active'); unreadFilter.setAttribute('aria-pressed', 'false'); }
-  updateArticles();
+function switchLibraryView(saved) {
+  if (!isLibraryHome || savedOnly === saved) return false;
+  saveLibraryState();
+  savedOnly = saved;
+  libraryState = readLibraryState(saved);
+  activeFilter = knownCategories.has(libraryState.category) ? libraryState.category : 'all';
+  if (search) search.value = typeof libraryState.search === 'string' ? libraryState.search.slice(0, 200) : '';
+  if (searchPanel) searchPanel.hidden = !search?.value;
+  searchToggle?.setAttribute('aria-expanded', String(Boolean(search?.value)));
+  if (sortControl) sortControl.value = ['shortest', 'longest'].includes(libraryState.sort) ? libraryState.sort : 'newest';
+  libraryView = libraryState.view === 'list' ? 'list' : 'grid';
+  applyLibraryView();
+  unreadOnly = libraryState.unread === true;
+  unreadFilter?.classList.toggle('active', unreadOnly);
+  unreadFilter?.setAttribute('aria-pressed', String(unreadOnly));
+  return true;
+}
+function showLibraryView(saved) {
+  if (switchLibraryView(saved)) updateArticles();
   document.querySelector('#artykuly')?.scrollIntoView({ block: 'start' });
 }
-document.querySelector('[data-saved-view]')?.addEventListener('click', event => {
-  if (isLibraryHome) {
-    event.preventDefault();
-    if (location.hash !== '#saved') location.hash = 'saved';
-    else showSavedArticles(true);
-  } else showSavedArticles(true);
-});
-document.querySelector('[data-library-view]')?.addEventListener('click', event => {
-  if (isLibraryHome) {
-    event.preventDefault();
-    if (location.hash !== '#artykuly') location.hash = 'artykuly';
-    showSavedArticles(false);
-  } else showSavedArticles(false);
-});
+if (isLibraryHome) {
+  for (const [selector, hash] of [['[data-saved-view]', '#saved'], ['[data-library-view]', '#artykuly']]) {
+    document.querySelector(selector)?.addEventListener('click', event => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (location.hash !== hash) location.hash = hash;
+      else showLibraryView(hash === '#saved');
+    });
+  }
+}
 window.addEventListener('hashchange', () => {
-  if (location.hash === '#saved') showSavedArticles(true);
-  else if (isLibraryHome && savedOnly) showSavedArticles(false);
   if (location.hash.startsWith('#category/')) openCategory(location.hash.slice(10));
+  else if (isLibraryHome && (location.hash === '#saved' || location.hash === '#artykuly' || savedOnly)) {
+    showLibraryView(location.hash === '#saved');
+  }
 });
 document.querySelector('#clear-filters')?.addEventListener('click', () => {
   activeFilter = document.body.dataset.category || 'all';
@@ -477,13 +492,13 @@ if (articleShell && readingBody) {
   smaller.type = 'button';
   smaller.className = 'reader-size-button';
   smaller.textContent = 'A−';
-  smaller.setAttribute('aria-label', 'Zmniejsz tekst');
+  smaller.setAttribute('aria-label', 'A−: zmniejsz tekst');
 
   const larger = document.createElement('button');
   larger.type = 'button';
   larger.className = 'reader-size-button';
   larger.textContent = 'A+';
-  larger.setAttribute('aria-label', 'Powiększ tekst');
+  larger.setAttribute('aria-label', 'A+: powiększ tekst');
 
   sizeControls.append(smaller, larger);
   focusBar.append(focusToggle, sizeControls);
@@ -1082,7 +1097,7 @@ if (window.lucide) {
 
 const RETURN_KEY = 'poza-szumem-return-v1';
 if (cards.length) {
-  cards.forEach(card => card.querySelector('.card-link')?.addEventListener('click', () => {
+  document.querySelectorAll('.article-card .card-link, .latest-article-link').forEach(link => link.addEventListener('click', () => {
     try { sessionStorage.setItem(RETURN_KEY, location.href.split('#')[0] + (savedOnly ? '#saved' : '#artykuly')); } catch (_) {}
   }));
 }

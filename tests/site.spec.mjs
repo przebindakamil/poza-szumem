@@ -298,3 +298,79 @@ test('editorial photograph uses a budgeted local variant, with attribution and o
   await expect(page.locator('.article-body')).toBeVisible();
   await expect.poll(() => image.evaluate(node => node.complete && node.naturalWidth > 0)).toBe(true);
 });
+
+test('latest published story can be reached from the first screen without JavaScript', async ({ browser, page }) => {
+  const context = await browser.newContext({
+    baseURL: test.info().project.use.baseURL,
+    javaScriptEnabled: false,
+    viewport: test.info().project.use.viewport
+  });
+  const reader = await context.newPage();
+  try {
+    await reader.goto('./');
+    const latest = reader.getByRole('link', { name: /^Najnowszy tekst · \d+ min:/ });
+    await expect(latest).toBeInViewport({ ratio: 1 });
+    const firstStory = reader.locator('.article-card .card-link').first();
+    await expect(latest).toHaveAttribute('href', await firstStory.getAttribute('href'));
+    await expect(reader.locator('.featured-cta')).toHaveCount(1);
+    await latest.click();
+    await expect(reader.locator('.article-body')).toBeVisible();
+  } finally {
+    await context.close();
+  }
+  await page.goto('./');
+  await expect(page.getByRole('button', { name: 'Odkryj coś nowego', exact: true })).toBeVisible();
+});
+
+test('saved view keeps separate search, sort and view preferences', async ({ page }) => {
+  await page.goto('./');
+  const getSearch = () => page.locator('#article-search');
+  const visible = page.locator('.article-card:not([hidden])');
+  const first = page.locator('.article-card .card-link').first();
+  const firstHref = await first.getAttribute('href');
+  await page.getByRole('button', { name: 'Szukaj', exact: true }).click();
+  await getSearch().fill('termin-bez-wynikow');
+  await expect(visible).toHaveCount(0);
+  await page.locator('#article-sort').selectOption('longest');
+  await page.getByLabel('Lista', { exact: true }).check();
+
+  // Open the newest article from outside the filtered list, then save it.
+  await page.locator('.latest-article-link').click();
+  const bookmark = page.locator('.article-actions .bookmark-toggle');
+  await expect(bookmark).toBeVisible();
+  await bookmark.click();
+  await page.getByRole('link', { name: 'Zapisane', exact: true }).click();
+  await expect(visible).toHaveCount(1);
+  await expect(visible.locator('.card-link')).toHaveAttribute('href', firstHref);
+  await expect(getSearch()).toHaveValue('');
+  await expect(page.locator('#article-sort')).toHaveValue('newest');
+
+  await page.getByRole('button', { name: 'Szukaj', exact: true }).click();
+  await getSearch().fill('inne-haslo-bez-wynikow');
+  await expect(visible).toHaveCount(0);
+  await page.getByRole('link', { name: 'Biblioteka', exact: true }).click();
+  await expect(getSearch()).toHaveValue('termin-bez-wynikow');
+  await expect(page.locator('#article-sort')).toHaveValue('longest');
+  await expect(page.locator('.article-grid')).toHaveClass(/list-view/);
+  await page.getByRole('link', { name: 'Zapisane', exact: true }).click();
+  await expect(getSearch()).toHaveValue('inne-haslo-bez-wynikow');
+  await page.reload();
+  await expect(getSearch()).toHaveValue('inne-haslo-bez-wynikow');
+  await page.locator('#clear-filters').click();
+  await expect(visible).toHaveCount(1);
+});
+
+test('reader controls include their visible labels in their accessible names', async ({ page }) => {
+  await page.goto('./');
+  await page.locator('.latest-article-link').click();
+  const smaller = page.getByRole('button', { name: 'A−: zmniejsz tekst', exact: true });
+  const larger = page.getByRole('button', { name: 'A+: powiększ tekst', exact: true });
+  await expect(smaller).toBeVisible();
+  await expect(larger).toBeVisible();
+  await larger.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('html')).toHaveAttribute('data-reader-size', 'large');
+  await smaller.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('html')).toHaveAttribute('data-reader-size', 'normal');
+});
