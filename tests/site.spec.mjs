@@ -379,6 +379,7 @@ test('editorial reading paths work from the first screen without JavaScript', as
   const context = await browser.newContext({
     baseURL: test.info().project.use.baseURL,
     javaScriptEnabled: false,
+    reducedMotion: 'reduce',
     viewport: test.info().project.use.viewport
   });
   const reader = await context.newPage();
@@ -403,7 +404,10 @@ test('editorial reading paths work from the first screen without JavaScript', as
     await expect(articles.last().getByRole('heading')).toHaveText('Pszczoły, które tańcem wskazują drogę');
     await expect(articles.first().locator('p')).not.toBeEmpty();
     expect(await reader.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await articles.first().getByRole('link').click();
+    await expect(route.getByRole('heading', { level: 2 })).toBeFocused();
+    await reader.keyboard.press('Tab');
+    await expect(articles.first().getByRole('link')).toBeFocused();
+    await reader.keyboard.press('Enter');
     await expect(reader.getByRole('heading', { level: 1, name: 'Jak gołąb odnajduje dom, którego nie widzi' })).toBeVisible();
     await reader.getByRole('link', { name: 'Ścieżka czytania: Mapy, których nie widzimy' }).click();
     await expect(reader).toHaveURL(/sciezki-czytania\.html#mapy-zwierzat$/);
