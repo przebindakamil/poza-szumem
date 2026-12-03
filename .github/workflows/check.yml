@@ -20,6 +20,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 8
+    outputs:
+      smoke: ${{ steps.smoke.outputs.manifest }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,6 +30,10 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
       - run: npm run validate
+      - run: node --test scripts/check-production.test.mjs
+      - name: Record built production checks
+        id: smoke
+        run: node scripts/check-production.mjs --capture
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'
         with:
@@ -72,7 +78,6 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v4
       - name: Verify custom domain
-        continue-on-error: true
         env:
-          SITE_URL: https://pozaszumem.pl/
+          PRODUCTION_SMOKE_MANIFEST: ${{ needs.build.outputs.smoke }}
         run: node scripts/check-production.mjs
