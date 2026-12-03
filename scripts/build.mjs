@@ -16,6 +16,7 @@ await fs.mkdir(output, { recursive: true });
 const settings = JSON.parse(await fs.readFile('content/editorial.json', 'utf8'));
 const readingPathsSource = await fs.readFile('content/reading-paths.json', 'utf8');
 const readingPathsFile = 'sciezki-czytania.html';
+const aboutFile = 'o-projekcie.html';
 const tagline = 'Teksty do których warto wracać.';
 const site = new URL(settings.siteUrl);
 if (site.protocol !== 'https:' || !site.pathname.endsWith('/')) throw new Error('siteUrl must be an HTTPS directory URL');
@@ -426,7 +427,7 @@ async function writePage($, file) {
   if (!$('.primary-nav').length) $('.header-actions').before('<nav class="primary-nav" aria-label="Główna nawigacja"></nav>');
   $('.primary-nav').html('<a href="index.html#artykuly" data-library-view>Biblioteka</a><a href="kategorie/index.html">Kategorie</a><a href="index.html#saved" data-saved-view>Zapisane</a>');
   if (file.startsWith('kategorie/')) $('.primary-nav a[href="kategorie/index.html"]').attr('aria-current', 'page');
-  $('footer').html('<span>Poza Szumem</span><nav aria-label="Stopka"><a href="wybor-tygodnia.html">Wybór tygodnia</a><a href="serie/index.html">Serie</a>' + (readingPaths.length ? '<a href="' + readingPathsFile + '">Ścieżki czytania</a>' : '') + '<a href="feed.xml">RSS</a></nav>');
+  $('footer').html('<span>Poza Szumem</span><nav aria-label="Stopka"><a href="wybor-tygodnia.html">Wybór tygodnia</a><a href="serie/index.html">Serie</a>' + (readingPaths.length ? '<a href="' + readingPathsFile + '">Ścieżki czytania</a>' : '') + '<a href="' + aboutFile + '"' + (file === aboutFile ? ' aria-current="page"' : '') + '>O projekcie</a><a href="feed.xml">RSS</a></nav>');
   $('input[name="library-view"]').each((_, node) => {
     const input = $(node);
     const list = input.attr('value') === 'list';
@@ -637,6 +638,9 @@ if (newest) home('.hero-discovery').prepend(
 if (readingPaths.length) home('.hero-discovery').append(
   '<a class="reading-paths-link" href="' + readingPathsFile + '">Ścieżki czytania <span aria-hidden="true">↗</span></a>'
 );
+home('.hero-discovery').after(
+  '<div class="home-follow"><a href="' + aboutFile + '#rss">Obserwuj w RSS</a></div>'
+);
 home('.library-count').text(textCount(publishedRecords.length));
 home('.library').after(home('.categories-section'));
 const recommendationRotationDays = Math.max(2, Math.min(14, Number(settings.recommendedRotationDays) || 3));
@@ -708,6 +712,35 @@ if (readingPaths.length) {
   await writePage($, readingPathsFile);
   pageFiles.push(readingPathsFile);
 }
+const about = load(homepage);
+const aboutDescription = 'Poza Szumem to internetowy magazyn z esejami i reportażami. Zobacz, jak odkrywać teksty i obserwować nowe publikacje przez RSS.';
+about('body').removeClass('home');
+about('.hero h1').text('O projekcie');
+about('.hero p').text('Poza Szumem to internetowy magazyn z esejami i reportażami. Na kilka minut czytania, z tematem, do którego można wrócić.');
+about('.hero-orbit, .hero-discovery, .featured-reading, .library, .categories-section, .search-toggle').remove();
+about('main').append(
+  '<div class="wrap about-content">' +
+    '<section aria-labelledby="jak-czytac">' +
+      '<h2 id="jak-czytac">Od czego zacząć</h2>' +
+      '<p>Piszemy o tym, jak działa świat: od zmysłów zwierząt po pamięć i technologię. W <a href="index.html#artykuly">Bibliotece</a> możesz szukać po tytule lub temacie. Przed otwarciem tekstu zobaczysz szacowany czas lektury.' +
+      (readingPaths.length ? ' Jeśli wolisz zacząć od kilku tekstów o jednym temacie, zajrzyj do <a href="' + readingPathsFile + '">ścieżek czytania</a>.' : '') + '</p>' +
+    '</section>' +
+    '<section aria-labelledby="rss">' +
+      '<h2 id="rss" tabindex="-1">Jak obserwować w RSS</h2>' +
+      '<p>Czytnik RSS pokazuje nowe teksty z obserwowanych stron w jednym miejscu. Żeby dodać Poza Szumem, skopiuj poniższy adres i wklej go w czytniku w polu dodawania kanału. Nie musisz zakładać konta w Poza Szumem ani podawać nam e-maila.</p>' +
+      '<p><a class="rss-address" href="feed.xml" type="application/rss+xml">' + escape(canonicalUrl('feed.xml')) + '</a></p>' +
+    '</section>' +
+    '<section aria-labelledby="zapisy">' +
+      '<h2 id="zapisy">Gdzie trafiają zapisy</h2>' +
+      '<p>Zapisane artykuły, zaznaczone fragmenty i miejsce, w którym przerwiesz czytanie, zostają w tej przeglądarce. Nie synchronizują się między urządzeniami. Wyczyszczenie danych strony usuwa te zapisy.</p>' +
+    '</section>' +
+  '</div>'
+);
+metadata(about, 'O projekcie — Poza Szumem', aboutDescription, aboutFile, {
+  '@type': 'AboutPage', name: 'O projekcie', url: canonicalUrl(aboutFile), inLanguage: 'pl'
+});
+await writePage(about, aboutFile);
+pageFiles.push(aboutFile);
 function collection(title, excerpt, subset, file, category) {
   const $ = load(homepage);
   $('body').removeClass('home');
