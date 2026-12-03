@@ -374,3 +374,45 @@ test('reader controls include their visible labels in their accessible names', a
   await page.keyboard.press('Enter');
   await expect(page.locator('html')).toHaveAttribute('data-reader-size', 'normal');
 });
+
+test('editorial reading paths work from the first screen without JavaScript', async ({ browser }) => {
+  const context = await browser.newContext({
+    baseURL: test.info().project.use.baseURL,
+    javaScriptEnabled: false,
+    reducedMotion: 'reduce',
+    viewport: test.info().project.use.viewport
+  });
+  const reader = await context.newPage();
+  try {
+    await reader.goto('./');
+    const entry = reader.locator('.hero-discovery').getByRole('link', { name: 'Ścieżki czytania' });
+    await expect(entry).toBeInViewport({ ratio: 1 });
+    await entry.focus();
+    await reader.keyboard.press('Enter');
+    await expect(reader.getByRole('heading', { name: 'Ścieżki czytania', exact: true })).toBeVisible();
+    await expect(reader.locator('.reading-path')).toHaveCount(3);
+    const jump = reader.getByRole('navigation', { name: 'Przejdź do ścieżki' });
+    await jump.getByRole('link', { name: 'Mapy, których nie widzimy' }).click();
+    await expect(reader).toHaveURL(/sciezki-czytania\.html#mapy-zwierzat$/);
+    const route = reader.getByRole('region', { name: 'Mapy, których nie widzimy' });
+    const minutes = await route.locator('li .reading-path-meta').allTextContents();
+    expect(minutes).toHaveLength(3);
+    const total = minutes.reduce((sum, label) => sum + Number.parseInt(label, 10), 0);
+    await expect(route.locator(':scope > .reading-path-meta')).toHaveText('3 teksty · ' + total + ' min łącznie');
+    const articles = route.getByRole('listitem');
+    await expect(articles.first().getByRole('heading')).toHaveText('Jak gołąb odnajduje dom, którego nie widzi');
+    await expect(articles.last().getByRole('heading')).toHaveText('Pszczoły, które tańcem wskazują drogę');
+    await expect(articles.first().locator('p')).not.toBeEmpty();
+    expect(await reader.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expect(route.getByRole('heading', { level: 2 })).toBeFocused();
+    await reader.keyboard.press('Tab');
+    await expect(articles.first().getByRole('link')).toBeFocused();
+    await reader.keyboard.press('Enter');
+    await expect(reader.getByRole('heading', { level: 1, name: 'Jak gołąb odnajduje dom, którego nie widzi' })).toBeVisible();
+    await reader.getByRole('link', { name: 'Ścieżka czytania: Mapy, których nie widzimy' }).click();
+    await expect(reader).toHaveURL(/sciezki-czytania\.html#mapy-zwierzat$/);
+    await expect(reader.getByRole('heading', { name: 'Mapy, których nie widzimy' })).toBeInViewport();
+  } finally {
+    await context.close();
+  }
+});
