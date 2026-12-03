@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-22",
+  "updated": "2026-12-03",
   "items": [
     {
       "date": "2026-10-14",
@@ -329,6 +329,34 @@
       "category": "rozwoj",
       "status": "ready",
       "notes": "Psychologiczne odłączenie od pracy, regeneracja i różnice między bezczynnością a odpoczynkiem."
+    },
+    {
+      "date": "2026-12-03",
+      "title": "Jak fregata zasypia nad oceanem",
+      "category": "zwierzeta",
+      "status": "ready",
+      "notes": "Pomiary EEG fregat nad oceanem: sen w trakcie lotu i jego ograniczenia."
+    },
+    {
+      "date": "2026-12-04",
+      "title": "Dlaczego sztuczna inteligencja potrzebuje tak dużo pamięci",
+      "category": "ai",
+      "status": "ready",
+      "notes": "Pamięć podręczna KV, ruch danych i dwa różne sposoby wykorzystania pamięci GPU."
+    },
+    {
+      "date": "2026-12-05",
+      "title": "Jak błędy kopistów pomagają odtworzyć zaginione teksty",
+      "category": "kultura",
+      "status": "ready",
+      "notes": "Wspólne pomyłki jako ślady zaginionych odpisów, na przykładzie tradycji Chaucera."
+    },
+    {
+      "date": "2026-12-06",
+      "title": "Dlaczego pustynie potrafią być zimne",
+      "category": "swiat",
+      "status": "ready",
+      "notes": "Nocne wychładzanie radiacyjne i zastoiska zimnego powietrza na Atacamie."
     }
   ]
 }
