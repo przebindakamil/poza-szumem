@@ -416,3 +416,38 @@ test('editorial reading paths work from the first screen without JavaScript', as
     await context.close();
   }
 });
+
+test('readers can find the project and follow the existing RSS feed without JavaScript', async ({ browser, request }) => {
+  const context = await browser.newContext({
+    baseURL: test.info().project.use.baseURL,
+    javaScriptEnabled: false,
+    reducedMotion: 'reduce',
+    viewport: test.info().project.use.viewport
+  });
+  const reader = await context.newPage();
+  try {
+    await reader.goto('./');
+    const follow = reader.getByRole('link', { name: 'Obserwuj w RSS', exact: true });
+    await expect(follow).toBeInViewport({ ratio: 1 });
+    const latestHref = await reader.locator('.latest-article-link').getAttribute('href');
+    await follow.focus();
+    await reader.keyboard.press('Enter');
+    await expect(reader).toHaveURL(/o-projekcie\.html#rss$/);
+    const heading = reader.getByRole('heading', { name: 'Jak obserwować w RSS' });
+    await expect(heading).toBeInViewport();
+    await expect(heading).toBeFocused();
+    const feedAddress = reader.locator('.rss-address');
+    await expect(feedAddress).toHaveAttribute('href', 'feed.xml');
+    await expect(feedAddress).toHaveAttribute('type', 'application/rss+xml');
+    await expect(reader.getByRole('link', { name: 'O projekcie', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(reader.getByRole('heading', { name: 'Gdzie trafiają zapisy' })).toBeVisible();
+    expect(await reader.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    const response = await request.get(new URL(await feedAddress.getAttribute('href'), reader.url()).href);
+    expect(response.ok()).toBe(true);
+    expect(await response.text()).toContain('<link>https://pozaszumem.pl/' + latestHref + '</link>');
+    const sitemap = await request.get('./sitemap.xml');
+    expect(await sitemap.text()).toContain('<loc>https://pozaszumem.pl/o-projekcie.html</loc>');
+  } finally {
+    await context.close();
+  }
+});
