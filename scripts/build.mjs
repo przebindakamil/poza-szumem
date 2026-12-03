@@ -597,6 +597,11 @@ for (const record of publishedRecords) {
 }
 home('.article-grid').html(publishedRecords.map(card).join(''));
 home('.hero-copy p').text(tagline);
+const newest = publishedRecords[0];
+if (newest) home('.hero-discovery').prepend(
+  '<a class="latest-article-link" href="artykuly/' + newest.slug + '.html" aria-label="Najnowszy tekst · ' +
+  newest.minutes + ' min: ' + escape(newest.title) + '">Najnowszy tekst <span>· ' + newest.minutes + ' min</span></a>'
+);
 home('.library-count').text(textCount(publishedRecords.length));
 home('.library').after(home('.categories-section'));
 const recommendationRotationDays = Math.max(2, Math.min(14, Number(settings.recommendedRotationDays) || 3));

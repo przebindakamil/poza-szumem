@@ -1551,3 +1551,28 @@ html[data-theme="dark"] .article-author-avatar{
     display:none;
   }
 }
+
+/* The newest story is a normal link so it works without JavaScript. */
+.latest-article-link{
+  display:inline-flex;
+  align-items:center;
+  gap:.35em;
+  min-height:44px;
+  padding:10px 14px;
+  border:1px solid var(--accent);
+  border-radius:7px;
+  background:var(--accent);
+  color:#fff;
+  font-size:.88rem;
+  font-weight:750;
+  line-height:1.35;
+  text-decoration:none;
+}
+.latest-article-link:hover{text-decoration:underline;text-underline-offset:.18em}
+.latest-article-link:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+.latest-article-link span{font-size:.92em;white-space:nowrap}
+html[data-theme="dark"] .latest-article-link{color:#111512}
+@media(max-width:640px){
+  body.home .hero{padding-top:22px;padding-bottom:20px}
+  .latest-article-link{font-size:.84rem;padding-inline:12px}
+}
