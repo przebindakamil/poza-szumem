@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { load } from 'cheerio';
 import { PHOTO_BUDGET } from './article-photos.mjs';
 const root = path.resolve('_site');
+const { siteUrl } = JSON.parse(await fs.readFile('content/editorial.json', 'utf8'));
+const canonicalPages = new Set();
 const catalog = JSON.parse(await fs.readFile(path.join(root, 'data/articles.json'), 'utf8'));
 assert(catalog.length >= 19, 'Archive must be preserved');
 const unique = new Set(catalog.map(record => record.slug));
@@ -56,6 +58,10 @@ for (const file of (await walk(root)).filter(file => file.endsWith('.html') && !
   for (const node of $('script[type="application/ld+json"]').toArray()) JSON.parse($(node).text());
 
   const relativeFile = path.relative(root, file).split(path.sep).join('/');
+  const canonical = new URL(relativeFile.replace(/(^|\/)index\.html$/, '$1'), siteUrl).href;
+  assert.equal($('link[rel="canonical"]').attr('href'), canonical, file + ': preferred canonical URL');
+  assert.equal($('meta[property="og:url"]').attr('content'), canonical, file + ': matching sharing URL');
+  if (relativeFile !== '404.html') canonicalPages.add(canonical);
   if (relativeFile.startsWith('artykuly/')) {
     assert.equal($('main.article-shell#article-content').length, 1, file + ': article main target');
     assert.equal($('.skip-link[href="#article-content"]').length, 1, file + ': article skip link');
@@ -120,6 +126,12 @@ assert(Array.isArray(adminData.articles), 'Admin article data');
 
 const rss = load(await fs.readFile(path.join(root, 'feed.xml'), 'utf8'), { xmlMode: true });
 assert.equal(rss('item').length, catalog.length, 'RSS item count');
+assert.equal(rss('item').first().children('link').text(), new URL('artykuly/' + catalog[0].slug + '.html', siteUrl).href, 'RSS starts with the latest public article');
 const sitemap = load(await fs.readFile(path.join(root, 'sitemap.xml'), 'utf8'), { xmlMode: true });
-assert(sitemap('url').length > catalog.length, 'Sitemap includes collections');
+const sitemapUrls = sitemap('url > loc').toArray().map(node => sitemap(node).text());
+assert.equal(new Set(sitemapUrls).size, sitemapUrls.length, 'No duplicates in sitemap');
+assert.deepEqual(new Set(sitemapUrls), canonicalPages, 'Sitemap lists all public canonical pages exactly once');
+const robots = await fs.readFile(path.join(root, 'robots.txt'), 'utf8');
+assert(robots.split(/\r?\n/).includes('Sitemap: ' + new URL('sitemap.xml', siteUrl).href), 'robots.txt advertises the public sitemap');
+assert(!/^Disallow:/im.test(robots), 'Crawlers must be able to read the admin noindex tag');
 console.log('Validated ' + catalog.length + ' articles, links, metadata, RSS and sitemap');

@@ -362,11 +362,13 @@ manifest.icons = [{ src: 'assets/icon-192.png', sizes: '192x192', type: 'image/p
 await fs.writeFile(path.join(output, 'manifest.webmanifest'), JSON.stringify(manifest, null, 2));
 const version = createHash('sha256').update(await fs.readFile('script.js')).update(await fs.readFile('styles.css')).update(await fs.readFile('scripts/icons.mjs')).update(brand).update(await fs.readFile('content/editorial.json')).update(JSON.stringify(records.map(record => [record.slug, record.date, record.title, record.excerpt, record.visualMotif, record.visualAlt, record.image]))).digest('hex').slice(0, 12);
 
+const canonicalUrl = file => new URL(file.replace(/(^|\/)index\.html$/, '$1'), site).href;
+
 function metadata($, title, description, file, schema, socialImage = '') {
   $('title').text(title);
   $('meta[name="description"]').attr('content', description);
   $('head').find('link[rel="canonical"], meta[property^="og:"], meta[name^="twitter:"], script[type="application/ld+json"]').remove();
-  const url = new URL(file, site).href;
+  const url = canonicalUrl(file);
   const image = socialImage ? new URL(socialImage, site).href : new URL('assets/share.png', site).href;
   $('head').append('<link rel="canonical" href="' + url + '"><meta property="og:type" content="' + (schema?.['@type'] === 'Article' ? 'article' : 'website') + '"><meta property="og:locale" content="pl_PL"><meta property="og:site_name" content="Poza Szumem"><meta property="og:title" content="' + escape(title) + '"><meta property="og:description" content="' + escape(description) + '"><meta property="og:url" content="' + url + '"><meta property="og:image" content="' + image + '"><meta name="twitter:card" content="summary_large_image">');
   if (schema) $('head').append('<script type="application/ld+json">' + JSON.stringify({ '@context': 'https://schema.org', ...schema }).replace(/</g, '\\u003c') + '</script>');
@@ -651,7 +653,7 @@ function collection(title, excerpt, subset, file, category) {
   $('.article-grid').html(subset.map(card).join(''));
   $('.library-count').text(textCount(subset.length));
   metadata($, title + ' — Poza Szumem', excerpt, file, {
-    '@type': 'CollectionPage', name: title, url: new URL(file, site).href, inLanguage: 'pl',
+    '@type': 'CollectionPage', name: title, url: canonicalUrl(file), inLanguage: 'pl',
     mainEntity: { '@type': 'ItemList', itemListElement: subset.map((record, index) => ({ '@type': 'ListItem', position: index + 1, url: new URL('artykuly/' + record.slug + '.html', site).href, name: record.title })) }
   });
   pageFiles.push(file);
@@ -708,9 +710,10 @@ await fs.writeFile(path.join(output, 'feed.xml'), feed.rss2());
 const sitemap = load('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>', { xmlMode: true });
 for (const file of pageFiles) {
   const record = publishedRecords.find(item => file === 'artykuly/' + item.slug + '.html');
-  sitemap('urlset').append('<url><loc>' + escape(new URL(file, site).href) + '</loc>' + (record ? '<lastmod>' + record.updated + '</lastmod>' : '') + '</url>');
+  sitemap('urlset').append('<url><loc>' + escape(canonicalUrl(file)) + '</loc>' + (record ? '<lastmod>' + record.updated + '</lastmod>' : '') + '</url>');
 }
 await fs.writeFile(path.join(output, 'sitemap.xml'), sitemap.xml());
+await fs.writeFile(path.join(output, 'robots.txt'), 'User-agent: *\nAllow: /\nSitemap: ' + new URL('sitemap.xml', site).href + '\n');
 const notFound = load(homepage);
 notFound('.hero h1').text('Nie znaleziono strony');
 notFound('.hero p').html('<a href="index.html">Wróć do biblioteki Poza Szumem</a>');
