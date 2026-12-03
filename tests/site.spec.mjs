@@ -260,8 +260,41 @@ test('real editorial photography is used for photo-first articles', async ({ pag
   await page.goto('artykuly/kwiaty-maja-pola-elektryczne-trzmiele-potrafia-je-wyczuc.html');
   const image = page.locator('.article-hero-media img');
   await expect(image).toBeVisible();
-  await expect(image).toHaveAttribute('src', /^https:\/\/commons\.wikimedia\.org\//);
+  await expect(image).toHaveAttribute('src', /^\.\.\/assets\/articles\/responsive\/[^/]+\.webp$/);
   await expect(image).toHaveAttribute('alt', /trzmiel/i);
-  await expect(page.locator('.article-hero-media figcaption a')).toHaveAttribute('href', /commons\.wikimedia\.org\/wiki\/File:/);
+  await expect(page.locator('.article-hero-media figcaption a').first()).toHaveAttribute('href', /commons\.wikimedia\.org\/wiki\/File:/);
   await expect(page.locator('.article-hero-media figcaption')).toContainText('CC BY-SA 4.0');
+});
+
+test('editorial photograph uses a budgeted local variant, with attribution and offline reading', async ({ page, context, request }) => {
+  const relative = 'artykuly/jak-fregata-zasypia-nad-oceanem.html';
+  const foreign = [];
+  const base = new URL(test.info().project.use.baseURL);
+  await page.route('**/*', route => {
+    if (new URL(route.request().url()).origin === base.origin) return route.continue();
+    foreign.push(route.request().url());
+    return route.abort();
+  });
+  await page.goto('./');
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) await new Promise(resolve => navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }));
+  });
+  await page.goto(relative);
+  const image = page.locator('[data-optimized-photo] img');
+  await expect(image).toBeVisible();
+  await expect.poll(() => image.evaluate(node => node.complete && node.naturalWidth > 0)).toBe(true);
+  const current = await image.evaluate(node => node.currentSrc);
+  expect(current).toMatch(/\/assets\/articles\/responsive\/[^/]+-\d+w\.webp$/);
+  expect((await (await request.get(current)).body()).byteLength).toBeLessThanOrEqual(150_000);
+  expect(foreign).toEqual([]);
+  const caption = page.locator('[data-optimized-photo] figcaption');
+  await expect(caption.getByRole('link', { name: /Diego Delso/ })).toHaveAttribute('href', /^https:\/\/commons\.wikimedia\.org\//);
+  await expect(caption.getByRole('link', { name: 'CC BY-SA 4.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/4.0/');
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /\/assets\/articles\/responsive\/[^/]+-social\.jpg$/);
+  await expect.poll(() => page.evaluate(url => caches.match(url).then(Boolean), current)).toBe(true);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator('.article-body')).toBeVisible();
+  await expect.poll(() => image.evaluate(node => node.complete && node.naturalWidth > 0)).toBe(true);
 });

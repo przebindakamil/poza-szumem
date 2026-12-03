@@ -5,6 +5,7 @@ import { load } from 'cheerio';
 import MarkdownIt from 'markdown-it';
 import matter from 'gray-matter';
 import sharp from 'sharp';
+import { commonsFilePage, commonsPhotoUrl, licenseLink, photoSourcePath, renderArticlePhoto } from './article-photos.mjs';
 import { Feed } from 'feed';
 import { build as bundle } from 'esbuild';
 
@@ -291,9 +292,29 @@ for (const name of ['icon.svg', 'icon-192.svg', 'icon-512.svg']) await fs.copyFi
 await fs.mkdir(path.join(output, 'assets'), { recursive: true });
 await fs.mkdir(path.join(output, 'assets/articles'), { recursive: true });
 
-for (const record of records) {
+for (const record of publishedRecords) {
   if (record.image) {
-    record.socialImage = record.image;
+    let source = record.image;
+    if (source.startsWith('https://')) {
+      try {
+        commonsPhotoUrl(source);
+        if (!record.imageCredit || !commonsFilePage(record.imageSourceUrl) || !licenseLink(record.imageLicense)) throw new Error('missing photo provenance');
+        source = photoSourcePath(source);
+        await fs.access(source);
+      } catch {
+        console.warn('Omitting unprepared photo for ' + record.slug + '; run the photo import after checking its source and license.');
+        record.image = '';
+        continue;
+      }
+    }
+    if (/\.(?:jpe?g|png|webp)$/i.test(source)) {
+      const photo = await renderArticlePhoto(await fs.readFile(source), record.slug, output);
+      record.image = photo.fallback.file;
+      record.socialImage = photo.socialFile;
+      record.photo = photo;
+    } else {
+      record.socialImage = record.image;
+    }
     continue;
   }
 
@@ -339,7 +360,7 @@ await sharp(brand).resize(512, 512).png().toFile(path.join(output, 'assets/icon-
 const manifest = JSON.parse(await fs.readFile('manifest.webmanifest', 'utf8'));
 manifest.icons = [{ src: 'assets/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: 'assets/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }];
 await fs.writeFile(path.join(output, 'manifest.webmanifest'), JSON.stringify(manifest, null, 2));
-const version = createHash('sha256').update(await fs.readFile('script.js')).update(await fs.readFile('styles.css')).update(await fs.readFile('scripts/icons.mjs')).update(brand).update(await fs.readFile('content/editorial.json')).update(JSON.stringify(records.map(record => [record.slug, record.date, record.title, record.excerpt, record.visualMotif, record.visualAlt]))).digest('hex').slice(0, 12);
+const version = createHash('sha256').update(await fs.readFile('script.js')).update(await fs.readFile('styles.css')).update(await fs.readFile('scripts/icons.mjs')).update(brand).update(await fs.readFile('content/editorial.json')).update(JSON.stringify(records.map(record => [record.slug, record.date, record.title, record.excerpt, record.visualMotif, record.visualAlt, record.image]))).digest('hex').slice(0, 12);
 
 function metadata($, title, description, file, schema, socialImage = '') {
   $('title').text(title);
@@ -451,14 +472,23 @@ for (const record of publishedRecords) {
     ? '<p class="series-link"><a href="serie/' + slugify(record.series) + '.html">' + escape(record.series) + '</a></p>'
     : '<p class="series-link" hidden></p>';
 
-  const imageCaption = record.imageCredit
+  const imageCaption = record.photo && record.imageCredit && record.imageSourceUrl
+    ? '<a href="' + escape(record.imageSourceUrl) + '" rel="noopener noreferrer">' + escape(record.imageCredit) + '</a>' +
+      (licenseLink(record.imageLicense) ? ' · <a href="' + escape(licenseLink(record.imageLicense)) + '" rel="license noopener noreferrer">' + escape(record.imageLicense) + '</a>' : '') +
+      ' · zmniejszono i skompresowano'
+    : record.imageCredit
     ? (record.imageSourceUrl
         ? '<a href="' + escape(record.imageSourceUrl) + '" rel="noopener noreferrer">' + escape(record.imageCredit) + (record.imageLicense ? ' · ' + escape(record.imageLicense) : '') + '</a>'
         : escape(record.imageCredit) + (record.imageLicense ? ' · ' + escape(record.imageLicense) : ''))
     : '';
+  const photoAttrs = record.photo
+    ? ' width="' + record.photo.fallback.width + '" height="' + record.photo.fallback.height + '" srcset="' +
+      record.photo.variants.map(({ file, width }) => '../' + file + ' ' + width + 'w').join(', ') +
+      '" sizes="(max-width: 640px) calc(100vw - 20px), (max-width: 900px) calc(100vw - 40px), (max-width: 1220px) 46vw, 550px"'
+    : '';
   const heroMediaMarkup = record.image
-    ? '<figure class="article-hero-media">' +
-        '<img src="' + escape(record.image) + '" alt="' + escape(record.imageAlt) + '" loading="eager" decoding="async" fetchpriority="high">' +
+    ? '<figure class="article-hero-media"' + (record.photo ? ' data-optimized-photo' : '') + '>' +
+        '<img src="' + escape(record.image) + '" alt="' + escape(record.imageAlt) + '" loading="eager" decoding="async" fetchpriority="high"' + photoAttrs + '>' +
         (imageCaption ? '<figcaption>' + imageCaption + '</figcaption>' : '') +
       '</figure>'
     : '';
@@ -684,7 +714,7 @@ metadata(notFound, 'Nie znaleziono strony — Poza Szumem', 'Wróć do bibliotek
 await writePage(notFound, '404.html');
 
 await fs.mkdir(path.join(output, 'data'), { recursive: true });
-await fs.writeFile(path.join(output, 'data/articles.json'), JSON.stringify(publishedRecords.map(({ $, headings, sourcePath, ...record }) => record), null, 2));
+await fs.writeFile(path.join(output, 'data/articles.json'), JSON.stringify(publishedRecords.map(({ $, headings, sourcePath, photo, ...record }) => record), null, 2));
 const schedule = JSON.parse(await fs.readFile('content/schedule.json', 'utf8'));
 const adminData = {
   schedule: Array.isArray(schedule.items) ? schedule.items : [],

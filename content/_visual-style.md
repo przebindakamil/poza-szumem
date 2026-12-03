@@ -67,3 +67,15 @@ Kolejność wyboru:
 3. ilustracja abstrakcyjna tylko jako świadoma decyzja redakcyjna.
 
 Obraz ma wnosić kontekst albo atmosferę. Nie jest obowiązkowym wypełniaczem layoutu.
+
+## Przygotowanie publikacji
+
+Po ręcznym potwierdzeniu autorstwa i licencji uruchom `npm run photos:import -- slug-tekstu`.
+Do commita z tekstem dołącz plik z `assets/photo-sources/`, który wypisze polecenie.
+Można podać kilka slugów lub uruchomić polecenie bez argumentów, aby zaimportować brakujące zdjęcia.
+Nie commituj oryginałów. Podgląd źródła i plik roboczy są oddzielone; build działa bez dostępu do Wikimedia.
+
+Publiczny build dopasowuje wersję WebP do szerokości ekranu, maks. 150 kB na wariant,
+i przygotowuje osobny JPEG do udostępniania. Podpis linkuje do źródła i licencji oraz opisuje zmianę.
+Jeśli kopii zdjęcia brakuje lub jego pochodzenie nie jest udokumentowane, publikacja ukaże się bez zdjęcia;
+publiczna strona nie pobiera pełnego oryginału.
