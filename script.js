@@ -1161,7 +1161,8 @@ function startPixelSanta() {
   let previousTime = 0;
   let fleeUntil = 0;
   let point;
-  let goal;
+  let route = [];
+  let bubbleSize;
   let dirty = true;
   let checkedAt = -Infinity;
   let stopped = false;
@@ -1185,15 +1186,22 @@ function startPixelSanta() {
     const headerBottom = scrollY + (document.querySelector('.site-header')?.getBoundingClientRect().bottom || 0);
     const top = Math.max(viewportTop + 12, Math.ceil(headerBottom) + 10);
     const bottom = viewportTop + (visualViewport?.height || innerHeight) - size - 4;
-    bounds = { size, left, right, top, bottom };
+    bounds = { size, left, right, top, bottom, viewportTop };
+    if (quip.textContent) measureBubble();
     obstacles = [...document.querySelectorAll('a, button, input, select, summary, h1, h2, h3, p, img, [role="dialog"]:not([hidden])')]
+      .filter(node => node !== sprite)
       .map(node => node.getBoundingClientRect())
       .filter(rect => rect.width && rect.height && rect.bottom + scrollY >= top && rect.top + scrollY <= bottom + size)
       .map(rect => ({ left: rect.left + scrollX, right: rect.right + scrollX, top: rect.top + scrollY, bottom: rect.bottom + scrollY }));
     spots = [];
     if (bottom >= top && right > left) {
-      for (let row = 0; row <= 7; row++) {
-        const y = top + (bottom - top) * row / 7;
+      const rows = new Set([top, bottom]);
+      for (const rect of obstacles) {
+        for (const y of [Math.floor(rect.top - size - 2), Math.ceil(rect.bottom + 2)]) {
+          if (y >= top && y <= bottom) rows.add(y);
+        }
+      }
+      for (const y of [...rows].sort((a, b) => a - b)) {
         for (const fraction of [0, .22, .40, .60, .78, 1]) {
           const candidate = { x: left + (right - left) * fraction, y };
           if (clear(candidate)) spots.push(candidate);
@@ -1204,31 +1212,51 @@ function startPixelSanta() {
     checkedAt = time;
   }
 
-  function clearRun(from, to) {
-    const steps = Math.ceil(distance(from, to) / 9);
-    for (let i = 1; i <= steps; i++) {
-      const t = i / steps;
-      if (!clear({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t })) return false;
+  // Every leg follows a gutter or a horizontal gap; its entire swept area must be clear.
+  function clearLeg(from, to) {
+    if (from.x !== to.x && from.y !== to.y) return false;
+    const left = Math.min(from.x, to.x);
+    const right = Math.max(from.x, to.x) + bounds.size;
+    const top = Math.min(from.y, to.y);
+    const bottom = Math.max(from.y, to.y) + bounds.size;
+    return obstacles.every(rect =>
+      right <= rect.left || left >= rect.right || bottom <= rect.top || top >= rect.bottom);
+  }
+
+  function pathTo(from, to) {
+    if (clearLeg(from, to)) return [to];
+    for (const corner of [{ x: from.x, y: to.y }, { x: to.x, y: from.y }]) {
+      if (inView(corner) && clearLeg(from, corner) && clearLeg(corner, to)) return [corner, to];
     }
-    return true;
+    return [];
   }
 
   function chooseGoal(threat) {
     if (!point) return;
     if (!inView(point) || !clear(point)) {
-      // Scrolling can put text under an existing position. Run out; never snap to a new spot.
-      goal = spots.reduce((best, spot) => !best || distance(point, spot) < distance(point, best) ? spot : best, null);
+      // If the view changed under Santa, rejoin the closest available lane without snapping.
+      const nearest = spots.reduce((best, spot) => !best || distance(point, spot) < distance(point, best) ? spot : best, null);
+      route = nearest ? [{ x: point.x, y: nearest.y }, nearest].filter(spot => distance(point, spot) > .01) : [];
       return;
     }
-    const reachable = spots.filter(spot => distance(point, spot) >= 18 && clearRun(point, spot));
+    const reachable = spots.flatMap(spot => {
+      if (distance(point, spot) < 18) return [];
+      const path = pathTo(point, spot);
+      return path.length ? [{ spot, path }] : [];
+    });
     if (threat) {
-      const away = reachable.filter(spot => distance(spot, threat) > distance(point, threat));
+      const away = reachable.filter(({ spot, path }) =>
+        distance(spot, threat) > distance(point, threat) && distance(path[0], threat) >= distance(point, threat));
       if (away.length) {
-        goal = away.reduce((best, spot) => distance(spot, threat) > distance(best, threat) ? spot : best);
+        route = away.reduce((best, candidate) =>
+          distance(candidate.spot, threat) > distance(best.spot, threat) ? candidate : best).path;
         return;
       }
     }
-    goal = reachable[Math.floor(Math.random() * reachable.length)] || null;
+    // Alternate axes whenever the gaps allow it, especially when starting in a gutter.
+    const turns = reachable.filter(({ path }) => path.length > 1 || Math.abs(path[0].x - point.x) >= 18);
+    const pool = turns.length ? turns : reachable;
+    route = pool[Math.floor(Math.random() * pool.length)]?.path || [];
   }
 
   function step(time) {
@@ -1236,7 +1264,8 @@ function startPixelSanta() {
     if (motion.matches || document.hidden || stopped) return;
     if (!bounds || (dirty && time - checkedAt > 90)) {
       measure(time);
-      if (point && (!goal || !inView(goal) || !clearRun(point, goal))) chooseGoal();
+      if (point && (!route.length || !inView(route.at(-1)) ||
+          route.some((leg, index) => !clearLeg(index ? route[index - 1] : point, leg)))) chooseGoal();
     }
     if (!point && spots.length) {
       const sides = spots.filter(spot => spot.x === bounds.left || spot.x === bounds.right);
@@ -1249,6 +1278,7 @@ function startPixelSanta() {
       const elapsed = previousTime ? Math.min(time - previousTime, 40) : 0;
       const fleeing = time < fleeUntil;
       sprite.classList.toggle('is-fleeing', fleeing);
+      const goal = route[0];
       if (goal && document.activeElement !== sprite) {
         const dx = goal.x - point.x;
         const dy = goal.y - point.y;
@@ -1256,7 +1286,8 @@ function startPixelSanta() {
         const travel = Math.min(3.2, elapsed * (fleeing ? .19 : .082));
         if (remaining <= travel) {
           point = { ...goal };
-          chooseGoal();
+          route.shift();
+          if (!route.length) chooseGoal();
         } else if (remaining) {
           point.x += dx / remaining * travel;
           point.y += dy / remaining * travel;
@@ -1265,7 +1296,8 @@ function startPixelSanta() {
       } else if (dirty || time - checkedAt > 350) {
         dirty = true;
       }
-      sprite.style.transform = 'translate3d(' + point.x.toFixed(2) + 'px,' + point.y.toFixed(2) + 'px,0)';
+      sprite.style.transform = position(point.x, point.y);
+      moveBubble();
     } else {
       sprite.hidden = true;
     }
@@ -1293,22 +1325,37 @@ function startPixelSanta() {
     chooseGoal(threat);
     fleeUntil = time + 700;
   }
-  function say(linePoint) {
+  function position(x, y) {
+    return 'translate3d(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px,0)';
+  }
+
+  function measureBubble() {
+    bubbleSize = { width: quip.offsetWidth, height: quip.offsetHeight };
+  }
+
+  function moveBubble() {
+    if (!quip.textContent || !bubbleSize) return;
+    const { width, height } = bubbleSize;
+    const center = point.x + bounds.size / 2;
+    const left = bounds.left + 7;
+    const right = bounds.right + bounds.size - 7;
+    const fraction = Math.max(0, Math.min(1, (center - left) / Math.max(1, right - left)));
+    const x = Math.max(left, Math.min(right - width, center - width * fraction));
+    const below = point.y - height - 8 < bounds.viewportTop + 8;
+    const y = below ? point.y + bounds.size + 8 : point.y - height - 8;
+    quip.classList.toggle('is-below-santa', below);
+    quip.style.setProperty('--santa-tail', Math.max(8, Math.min(width - 8, center - x)).toFixed(2) + 'px');
+    quip.style.transform = position(x, y);
+  }
+
+  function say() {
     if (sprite.hidden) return;
     const pool = lines.filter(line => line !== lastLine);
     lastLine = pool[Math.floor(Math.random() * pool.length)];
     clearTimeout(quipTimer);
     quip.textContent = lastLine;
-    const view = window.visualViewport;
-    const left = window.scrollX + (view?.offsetLeft || 0) + 8;
-    const top = window.scrollY + (view?.offsetTop || 0) + 8;
-    const right = left + (view?.width || document.documentElement.clientWidth) - 16;
-    const bottom = top + (view?.height || innerHeight) - 16;
-    const x = Math.max(left, Math.min(right - quip.offsetWidth, linePoint.x + bounds.size / 2 - quip.offsetWidth / 2));
-    const above = linePoint.y - quip.offsetHeight - 8;
-    const y = above >= top ? above : Math.max(top, Math.min(bottom - quip.offsetHeight, linePoint.y + bounds.size + 8));
-    quip.style.left = x + 'px';
-    quip.style.top = y + 'px';
+    measureBubble();
+    moveBubble();
     quipTimer = setTimeout(() => { quip.textContent = ''; }, 4500);
   }
 
@@ -1320,7 +1367,7 @@ function startPixelSanta() {
       const centre = { x: point.x + bounds.size / 2, y: point.y + bounds.size / 2 };
       const target = { x: event.clientX + window.scrollX, y: event.clientY + window.scrollY };
       if (distance(centre, target) <= 17) {
-        attempt = { ...target, position: { ...point }, time: performance.now(), scroll: window.scrollY };
+        attempt = { ...target, time: performance.now(), scroll: window.scrollY };
       }
     }
     approach(event);
@@ -1332,9 +1379,9 @@ function startPixelSanta() {
     if (!hit || !event.detail || isControl(event.target) || window.scrollY !== hit.scroll ||
         performance.now() - hit.time > 800 || window.getSelection()?.toString()) return;
     const target = { x: event.clientX + window.scrollX, y: event.clientY + window.scrollY };
-    if (distance(hit, target) <= 14) say(hit.position);
+    if (distance(hit, target) <= 14) say();
   }
-  sprite.addEventListener('click', () => { if (point) say(point); });
+  sprite.addEventListener('click', () => { if (point) say(); });
 
   window.addEventListener('pointermove', approach, { passive: true });
   window.addEventListener('pointerdown', touchStart, { passive: true });

@@ -582,3 +582,40 @@ test('catching the runner shows different holiday lines and does not intercept n
   await page.locator('.latest-article-link').click();
   await expect(santa).toHaveCount(0);
 });
+
+test('Santa sticks to horizontal and vertical gaps and the speech bubble follows him', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 640 });
+  await page.clock.install();
+  await page.addInitScript(() => { Math.random = () => .99999; });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('./');
+  const santa = page.getByRole('button', { name: 'Złap Mikołaja' });
+  await expect(santa).toBeVisible();
+  await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 150));
+  await santa.focus();
+  await page.keyboard.press('Enter');
+  await santa.evaluate(node => node.blur());
+  const getPositions = () => page.evaluate(() => {
+    const pos = node => {
+      const m = new DOMMatrix(getComputedStyle(node).transform);
+      return { x: m.m41, y: m.m42, width: node.offsetWidth, height: node.offsetHeight };
+    };
+    return {
+      santa: pos(document.querySelector('.pixel-santa')),
+      bubble: pos(document.querySelector('.santa-quip'))
+    };
+  });
+  const first = await getPositions();
+  let last = first;
+  for (let i = 0; i < 16; i++) {
+    await page.clock.runFor(16);
+    const next = await getPositions();
+    expect(Math.min(Math.abs(next.santa.x - last.santa.x), Math.abs(next.santa.y - last.santa.y))).toBeLessThan(.05);
+    const gap = Math.min(Math.abs(next.santa.y - (next.bubble.y + next.bubble.height)),
+      Math.abs(next.bubble.y - (next.santa.y + next.santa.height)));
+    expect(gap).toBeCloseTo(8, 0);
+    last = next;
+  }
+  expect(Math.hypot(last.santa.x - first.santa.x, last.santa.y - first.santa.y)).toBeGreaterThan(5);
+  expect(Math.hypot(last.bubble.x - first.bubble.x, last.bubble.y - first.bubble.y)).toBeGreaterThan(5);
+});
