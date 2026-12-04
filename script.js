@@ -1117,3 +1117,95 @@ if (readingBody) {
     }
   } catch (_) {}
 }
+
+// A small, optional home-page easter egg. It does not get pointer or keyboard events.
+function startPixelSanta() {
+  const panel = document.querySelector('body.home .home-follow');
+  if (!panel) return;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const key = 'poza-szumem-hide-santa-v1';
+  let hidden = false;
+  try { hidden = localStorage.getItem(key) === '1'; } catch (_) {}
+
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'santa-toggle';
+  panel.append(toggle);
+
+  const sprite = document.createElement('div');
+  sprite.className = 'pixel-santa';
+  sprite.hidden = true;
+  sprite.setAttribute('aria-hidden', 'true');
+  sprite.innerHTML = '<svg viewBox="0 0 12 12" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" focusable="false">' +
+    '<path fill="#342136" d="M4 0h5v1h2v3h1v3h-1v3h-1v2H2v-2H1V8H0V5h2V3h1V1h1z"/>' +
+    '<path fill="#d42e3a" d="M4 1h5v1h1v2H3V3h1zM2 8h2v1h4V8h2v2H2z"/>' +
+    '<path fill="#fff5df" d="M10 3h1v2h-1zM2 4h8v1H2zM2 6h1v1h1v1h4V7h1V6h1v2H9v1H3V8H2z"/>' +
+    '<path fill="#f3ae83" d="M3 5h6v2H8v1H4V7H3z"/>' +
+    '<path fill="#342136" d="M4 6h1v1H4zM7 6h1v1H7zM3 10h6v1H3z"/>' +
+    '<path fill="#ffd160" d="M5 10h2v1H5z"/>' +
+    '<path fill="#342136" d="M2 11h3v1H2zM7 11h3v1H7z"/>' +
+    '</svg>';
+  document.body.append(sprite);
+
+  let timer;
+  let frame;
+  let point;
+  function place(force = false) {
+    if (hidden || motion.matches || document.hidden) return;
+    const width = document.documentElement.clientWidth;
+    const height = document.documentElement.clientHeight;
+    const size = parseFloat(getComputedStyle(sprite).width);
+    const top = Math.max(12, Math.ceil(document.querySelector('.site-header')?.getBoundingClientRect().bottom || 0) + 12);
+    const bottom = height - size - 4;
+    const occupied = [...document.querySelectorAll('header, a, button, input, select, summary, h1, h2, h3, p, img, dialog[open]')]
+      .map(node => node.getBoundingClientRect())
+      .filter(rect => rect.width && rect.height && rect.bottom >= top && rect.top <= height);
+    const safe = ({x, y}) => x >= 1 && x + size < width && y >= top && y <= bottom &&
+      occupied.every(rect => x + size <= rect.left || x >= rect.right || y + size <= rect.top || y - 8 >= rect.bottom);
+
+    if (!force && !sprite.hidden && point && safe(point)) return;
+    const choices = [];
+    if (bottom >= top) {
+      for (let row = 0; row <= 8; row++) {
+        const y = Math.round(top + (bottom - top) * row / 8);
+        for (const x of [1, width - size - 1, ...[.18, .34, .50, .66, .82].map(mark => Math.round(width * mark - size / 2))]) {
+          const candidate = {x, y};
+          if (safe(candidate) && (!point || Math.hypot(x - point.x, y - point.y) >= 20)) choices.push(candidate);
+        }
+      }
+    }
+    const next = choices[Math.floor(Math.random() * choices.length)] || (point && safe(point) ? point : null);
+    sprite.hidden = !next;
+    if (!next) return;
+    point = next;
+    sprite.style.left = point.x + 'px';
+    sprite.style.top = point.y + 'px';
+  }
+
+  function sync() {
+    clearInterval(timer);
+    toggle.hidden = motion.matches;
+    toggle.textContent = hidden ? 'Pokaż Mikołaja' : 'Ukryj Mikołaja';
+    sprite.hidden = true;
+    point = null;
+    if (hidden || motion.matches || document.hidden) return;
+    place(true);
+    timer = setInterval(() => place(true), 3000);
+  }
+
+  toggle.addEventListener('click', () => {
+    hidden = !hidden;
+    try { localStorage.setItem(key, hidden ? '1' : '0'); } catch (_) {}
+    sync();
+  });
+  const recheck = () => {
+    if (hidden || motion.matches || document.hidden || frame) return;
+    frame = requestAnimationFrame(() => { frame = null; place(); });
+  };
+  window.addEventListener('resize', recheck, { passive: true });
+  window.addEventListener('scroll', recheck, { passive: true });
+  document.addEventListener('visibilitychange', sync);
+  motion.addEventListener?.('change', sync);
+  sync();
+}
+startPixelSanta();

@@ -482,3 +482,37 @@ test('narrow reader controls sit before the text and never follow a scroll', asy
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-reader-size', 'large');
 });
+
+test('pixel Santa hops and relocates without catching clicks, and can be hidden', async ({ page }) => {
+  await page.clock.install();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('./');
+  const santa = page.locator('.pixel-santa');
+  await expect(santa).toBeVisible();
+  await expect(santa).toHaveAttribute('aria-hidden', 'true');
+  await expect(santa).toHaveCSS('pointer-events', 'none');
+  await expect(santa.locator('svg')).toHaveCSS('animation-iteration-count', 'infinite');
+  const position = await santa.getAttribute('style');
+  await page.clock.fastForward(3100);
+  await expect(santa).not.toHaveAttribute('style', position);
+  expect(await santa.evaluate(node => {
+    const rect = node.getBoundingClientRect();
+    return rect.left >= 0 && rect.top >= 0 && rect.right <= document.documentElement.clientWidth && rect.bottom <= innerHeight;
+  })).toBe(true);
+  await page.getByRole('button', { name: 'Ukryj Mikołaja' }).click();
+  await expect(santa).toBeHidden();
+  await page.reload();
+  await expect(santa).toBeHidden();
+  await page.getByRole('button', { name: 'Pokaż Mikołaja' }).click();
+  await expect(santa).toBeVisible();
+  await page.locator('.latest-article-link').click();
+  await expect(santa).toHaveCount(0);
+});
+
+test('pixel Santa does not appear when reduced motion is requested', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  await expect(page.locator('.latest-article-link')).toBeVisible();
+  await expect(page.locator('.pixel-santa')).toBeHidden();
+  await expect(page.locator('.santa-toggle')).toBeHidden();
+});
