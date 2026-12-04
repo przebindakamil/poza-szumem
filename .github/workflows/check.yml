@@ -30,7 +30,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
       - run: npm run validate
-      - run: node --test scripts/check-production.test.mjs
+      - run: node --test scripts/check-production.test.mjs scripts/write-test-summary.test.mjs
       - name: Record built production checks
         id: smoke
         run: node scripts/check-production.mjs --capture
@@ -51,9 +51,14 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm test
+      - name: Run Playwright tests
+        id: playwright
+        env:
+          PLAYWRIGHT_SUMMARY_JSON: ${{ runner.temp }}/pozaszumem-playwright.json
+        run: npm test
       - run: node scripts/export-review.mjs
       - uses: actions/upload-artifact@v4
+        id: browser_report
         if: always()
         with:
           name: browser-report
@@ -61,6 +66,13 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 7
+      - name: Write test summary
+        if: ${{ !cancelled() }}
+        env:
+          PLAYWRIGHT_SUMMARY_JSON: ${{ runner.temp }}/pozaszumem-playwright.json
+          PLAYWRIGHT_OUTCOME: ${{ steps.playwright.outcome }}
+          BROWSER_ARTIFACT_URL: ${{ steps.browser_report.outputs.artifact-url }}
+        run: node scripts/write-test-summary.mjs
 
   deploy:
     if: github.event_name != 'pull_request'
