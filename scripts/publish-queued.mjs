@@ -12,9 +12,16 @@ const part = type => parts.find(item => item.type === type)?.value;
 const today = [part('year'), part('month'), part('day')].join('-');
 const hour = Number(part('hour'));
 const manual = process.env.GITHUB_EVENT_NAME === 'workflow_dispatch';
+async function report(result) {
+  if (process.env.GITHUB_OUTPUT) {
+    await fs.appendFile(process.env.GITHUB_OUTPUT, 'result=' + result + '\n');
+  }
+}
+
 
 if (!manual && hour !== 8) {
   console.log('Not 08:00 in Warsaw; skipping DST companion schedule.');
+  await report('outside_window');
   process.exit(0);
 }
 await fs.mkdir(queueDir, { recursive: true });
@@ -23,12 +30,14 @@ for (const name of published) {
   const text = await fs.readFile(path.join(contentDir, name), 'utf8');
   if (text.split('\n').some(line => line.trim().replace(/^date:\s*/, '').replace(/^["']|["']$/g, '') === today)) {
     console.log('Already published an article today: ' + name);
+    await report('existing_article');
     process.exit(0);
   }
 }
 const queued = (await fs.readdir(queueDir)).filter(name => /^[a-z0-9]+(?:-[a-z0-9]+)*\.md$/.test(name)).sort();
 if (!queued.length) {
   console.log('Queue is empty; no publication today.');
+  await report('empty_queue');
   process.exit(0);
 }
 const name = queued[0];
@@ -46,3 +55,4 @@ const updated = text.replace(/^date:\s*["']?\d{4}-\d{2}-\d{2}["']?\s*$/m, 'date:
 await fs.writeFile(target, updated);
 await fs.unlink(source);
 console.log('Published ' + name + ' with date ' + today);
+await report('prepared');

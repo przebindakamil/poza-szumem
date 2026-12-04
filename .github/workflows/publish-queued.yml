@@ -20,6 +20,7 @@ jobs:
         with:
           node-version: '22'
       - name: Publish next queued Markdown article
+        id: queue
         env:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
         run: node scripts/publish-queued.mjs
@@ -37,7 +38,25 @@ jobs:
           git push
           echo "published=true" >> "$GITHUB_OUTPUT"
       - name: Trigger site build and deployment
+        id: site
         if: steps.commit.outputs.published == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run check.yml --ref main
+
+      - name: Summarize queue result
+        if: ${{ !cancelled() }}
+        env:
+          QUEUE_RESULT: ${{ steps.queue.outputs.result }}
+          SITE_OUTCOME: ${{ steps.site.outcome }}
+        run: |
+          case "$QUEUE_RESULT:$SITE_OUTCOME" in
+            outside_window:*) result='Skipped: runner started outside the Warsaw publishing hour.' ;;
+            existing_article:*) result='Skipped: a dated article already exists for today.' ;;
+            empty_queue:*) result='Skipped: no article in the fallback queue.' ;;
+            prepared:success) result='Article committed and site deployment requested. Live publication is not yet verified.' ;;
+            prepared:failure) result='Article prepared but site deployment could not be requested. Check the dispatch step.' ;;
+            prepared:*) result='Article prepared locally, but commit or deployment was not completed.' ;;
+            *) result='No result recorded. Check failed or skipped job steps.' ;;
+          esac
+          printf '## Publication queue\n\n%s\n' "$result" >> "$GITHUB_STEP_SUMMARY"

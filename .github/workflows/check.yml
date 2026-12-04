@@ -30,7 +30,10 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
       - run: npm run validate
-      - run: node --test scripts/check-production.test.mjs scripts/write-test-summary.test.mjs
+      - run: node --test scripts/check-production.test.mjs scripts/write-test-summary.test.mjs scripts/publication-coverage.test.mjs scripts/publish-queued.test.mjs
+      - name: Summarize seven days of editorial coverage
+        continue-on-error: true
+        run: node scripts/publication-coverage.mjs
       - name: Record built production checks
         id: smoke
         run: node scripts/check-production.mjs --capture
