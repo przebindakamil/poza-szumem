@@ -483,7 +483,7 @@ test('narrow reader controls sit before the text and never follow a scroll', asy
   await expect(page.locator('html')).toHaveAttribute('data-reader-size', 'large');
 });
 
-test('pixel Santa hops and relocates without catching clicks, and can be hidden', async ({ page }) => {
+test('pixel Santa runs continuously and flees a nearby pointer without a hide button', async ({ page }) => {
   await page.clock.install();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('./');
@@ -491,28 +491,38 @@ test('pixel Santa hops and relocates without catching clicks, and can be hidden'
   await expect(santa).toBeVisible();
   await expect(santa).toHaveAttribute('aria-hidden', 'true');
   await expect(santa).toHaveCSS('pointer-events', 'none');
-  await expect(santa.locator('svg')).toHaveCSS('animation-iteration-count', 'infinite');
-  const position = await santa.getAttribute('style');
-  await page.clock.fastForward(3100);
-  await expect(santa).not.toHaveAttribute('style', position);
-  expect(await santa.evaluate(node => {
-    const rect = node.getBoundingClientRect();
-    return rect.left >= 0 && rect.top >= 0 && rect.right <= document.documentElement.clientWidth && rect.bottom <= innerHeight;
-  })).toBe(true);
-  await page.getByRole('button', { name: 'Ukryj Mikołaja' }).click();
-  await expect(santa).toBeHidden();
-  await page.reload();
-  await expect(santa).toBeHidden();
-  await page.getByRole('button', { name: 'Pokaż Mikołaja' }).click();
-  await expect(santa).toBeVisible();
+  await expect(santa.locator('.santa-stride-a')).toHaveCSS('animation-iteration-count', 'infinite');
+  await expect(page.getByRole('button', { name: /Mikołaja/ })).toHaveCount(0);
+  const box = () => santa.boundingBox();
+  const first = await box();
+  await page.clock.runFor(220);
+  const middle = await box();
+  const normalDistance = Math.hypot(first.x - middle.x, first.y - middle.y);
+  expect(normalDistance).toBeGreaterThan(3);
+  expect(normalDistance).toBeLessThan(42);
+  await page.evaluate(({ x, y }) => {
+    window.dispatchEvent(new PointerEvent('pointerdown', {
+      clientX: x + 5, clientY: y + 5, pointerType: 'touch'
+    }));
+  }, middle);
+  await page.clock.runFor(130);
+  await expect(santa).toHaveClass(/is-fleeing/);
+  const fleeing = await box();
+  expect(Math.hypot(middle.x - fleeing.x, middle.y - fleeing.y)).toBeGreaterThan(10);
+  expect(Math.hypot(middle.x - fleeing.x, middle.y - fleeing.y)).toBeLessThan(85);
   await page.locator('.latest-article-link').click();
   await expect(santa).toHaveCount(0);
 });
 
-test('pixel Santa does not appear when reduced motion is requested', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+test('pixel Santa respects reduced motion and can be stopped with Escape', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('./');
-  await expect(page.locator('.latest-article-link')).toBeVisible();
-  await expect(page.locator('.pixel-santa')).toBeHidden();
-  await expect(page.locator('.santa-toggle')).toBeHidden();
+  const santa = page.locator('.pixel-santa');
+  await expect(santa).toBeVisible();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(santa).toBeHidden();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(santa).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(santa).toBeHidden();
 });
