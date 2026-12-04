@@ -1150,25 +1150,33 @@ function startPixelSanta() {
   let spots = [];
   let obstacles = [];
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const inView = p => p.x >= bounds.left && p.x <= bounds.right &&
+    p.y >= bounds.top && p.y <= bounds.bottom;
   const clear = p => obstacles.every(rect =>
     p.x + bounds.size <= rect.left || p.x >= rect.right ||
     p.y + bounds.size <= rect.top || p.y >= rect.bottom);
 
   function measure(time) {
     const size = parseFloat(getComputedStyle(sprite).width);
-    const right = document.documentElement.clientWidth - size - 1;
-    const top = Math.max(12, Math.ceil(document.querySelector('.site-header')?.getBoundingClientRect().bottom || 0) + 10);
-    const bottom = document.documentElement.clientHeight - size - 4;
-    bounds = { size, right, top, bottom };
+    const { scrollX, scrollY, visualViewport } = window;
+    // Use page coordinates so Safari changing the visible viewport cannot move the sprite.
+    const left = scrollX + (visualViewport?.offsetLeft || 0) + 1;
+    const right = left + Math.min(document.documentElement.clientWidth, visualViewport?.width || Infinity) - size - 2;
+    const viewportTop = scrollY + (visualViewport?.offsetTop || 0);
+    const headerBottom = scrollY + (document.querySelector('.site-header')?.getBoundingClientRect().bottom || 0);
+    const top = Math.max(viewportTop + 12, Math.ceil(headerBottom) + 10);
+    const bottom = viewportTop + (visualViewport?.height || innerHeight) - size - 4;
+    bounds = { size, left, right, top, bottom };
     obstacles = [...document.querySelectorAll('a, button, input, select, summary, h1, h2, h3, p, img, [role="dialog"]:not([hidden])')]
       .map(node => node.getBoundingClientRect())
-      .filter(rect => rect.width && rect.height && rect.bottom >= top && rect.top <= bottom + size);
+      .filter(rect => rect.width && rect.height && rect.bottom + scrollY >= top && rect.top + scrollY <= bottom + size)
+      .map(rect => ({ left: rect.left + scrollX, right: rect.right + scrollX, top: rect.top + scrollY, bottom: rect.bottom + scrollY }));
     spots = [];
-    if (bottom >= top && right > 1) {
+    if (bottom >= top && right > left) {
       for (let row = 0; row <= 7; row++) {
         const y = top + (bottom - top) * row / 7;
         for (const fraction of [0, .22, .40, .60, .78, 1]) {
-          const candidate = { x: 1 + (right - 1) * fraction, y };
+          const candidate = { x: left + (right - left) * fraction, y };
           if (clear(candidate)) spots.push(candidate);
         }
       }
@@ -1188,7 +1196,7 @@ function startPixelSanta() {
 
   function chooseGoal(threat) {
     if (!point) return;
-    if (!clear(point)) {
+    if (!inView(point) || !clear(point)) {
       // Scrolling can put text under an existing position. Run out; never snap to a new spot.
       goal = spots.reduce((best, spot) => !best || distance(point, spot) < distance(point, best) ? spot : best, null);
       return;
@@ -1209,19 +1217,15 @@ function startPixelSanta() {
     if (motion.matches || document.hidden || stopped) return;
     if (!bounds || (dirty && time - checkedAt > 90)) {
       measure(time);
-      if (point && bounds.bottom >= bounds.top) {
-        point.x = Math.min(bounds.right, Math.max(1, point.x));
-        point.y = Math.min(bounds.bottom, Math.max(bounds.top, point.y));
-        if (!goal || goal.x > bounds.right || goal.y < bounds.top || goal.y > bounds.bottom || !clearRun(point, goal)) chooseGoal();
-      }
+      if (point && (!goal || !inView(goal) || !clearRun(point, goal))) chooseGoal();
     }
     if (!point && spots.length) {
-      const sides = spots.filter(spot => spot.x === 1 || spot.x === bounds.right);
+      const sides = spots.filter(spot => spot.x === bounds.left || spot.x === bounds.right);
       const pool = sides.length ? sides : spots;
       point = { ...pool[Math.floor(Math.random() * pool.length)] };
       chooseGoal();
     }
-    if (point && bounds.bottom >= bounds.top) {
+    if (point) {
       sprite.hidden = false;
       const elapsed = previousTime ? Math.min(time - previousTime, 40) : 0;
       const fleeing = time < fleeUntil;
@@ -1230,7 +1234,7 @@ function startPixelSanta() {
         const dx = goal.x - point.x;
         const dy = goal.y - point.y;
         const remaining = Math.hypot(dx, dy);
-        const travel = elapsed * (fleeing ? .29 : .085);
+        const travel = Math.min(3.2, elapsed * (fleeing ? .19 : .082));
         if (remaining <= travel) {
           point = { ...goal };
           chooseGoal();
@@ -1254,7 +1258,7 @@ function startPixelSanta() {
     cancelAnimationFrame(frame);
     frame = 0;
     previousTime = 0;
-    sprite.hidden = true;
+    if (motion.matches || stopped) sprite.hidden = true;
     if (motion.matches || document.hidden || stopped) return;
     dirty = true;
     frame = requestAnimationFrame(step);
@@ -1262,15 +1266,17 @@ function startPixelSanta() {
   function approach(event) {
     if (!frame || !point || sprite.hidden) return;
     const time = performance.now();
-    const threat = { x: event.clientX - bounds.size / 2, y: event.clientY - bounds.size / 2 };
+    const threat = { x: event.clientX + window.scrollX - bounds.size / 2, y: event.clientY + window.scrollY - bounds.size / 2 };
     if (distance(point, threat) > 55 || fleeUntil - time > 380) return;
     chooseGoal(threat);
     fleeUntil = time + 700;
   }
   window.addEventListener('pointermove', approach, { passive: true });
   window.addEventListener('pointerdown', approach, { passive: true });
-  window.addEventListener('resize', () => { dirty = true; }, { passive: true });
-  window.addEventListener('scroll', () => { dirty = true; }, { passive: true });
+  const refreshBounds = () => { dirty = true; };
+  window.addEventListener('resize', refreshBounds, { passive: true });
+  window.addEventListener('scroll', refreshBounds, { passive: true });
+  window.visualViewport?.addEventListener('resize', refreshBounds, { passive: true });
   window.addEventListener('load', () => { dirty = true; }, { once: true });
   document.addEventListener('visibilitychange', sync);
   document.addEventListener('keydown', event => {
