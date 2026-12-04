@@ -475,6 +475,8 @@ const articleShell = document.querySelector('.article-shell');
 if (articleShell && readingBody) {
   const focusBar = document.createElement('div');
   focusBar.className = 'focus-bar';
+  focusBar.setAttribute('role', 'group');
+  focusBar.setAttribute('aria-label', 'Ustawienia czytania');
 
   const focusToggle = document.createElement('button');
   focusToggle.type = 'button';
@@ -502,7 +504,9 @@ if (articleShell && readingBody) {
 
   sizeControls.append(smaller, larger);
   focusBar.append(focusToggle, sizeControls);
-  document.body.appendChild(focusBar);
+  const readingLayout = articleShell.querySelector('.article-reading-layout');
+  if (readingLayout) readingLayout.before(focusBar);
+  else readingBody.before(focusBar);
 
   const sizes = ['compact', 'normal', 'large'];
   let readerSize = 'normal';
@@ -529,7 +533,7 @@ if (articleShell && readingBody) {
     document.body.classList.toggle('focus-mode', active);
     focusToggle.classList.toggle('active', active);
     focusToggle.setAttribute('aria-pressed', String(active));
-    focusToggle.querySelector('.focus-label').textContent = active ? 'Wyjdź ze skupienia' : 'Tryb skupienia';
+    focusToggle.querySelector('.focus-label').textContent = active ? 'Wyjdź z trybu skupienia' : 'Tryb skupienia';
     focusToggle.setAttribute('aria-label', active ? 'Wyjdź z trybu skupienia' : 'Tryb skupienia');
     focusToggle.title = active ? 'Wyjdź z trybu skupienia' : 'Tryb skupienia';
     focusToggle.querySelector('span[aria-hidden="true"]').innerHTML = '<i data-lucide="' + (active ? 'minimize-2' : 'focus') + '"></i>';

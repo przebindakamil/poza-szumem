@@ -1620,3 +1620,19 @@ html[data-theme="dark"] .latest-article-link{color:#111512}
 .about-content a{color:var(--accent);text-underline-offset:.2em}
 .rss-address{display:inline-block;padding:8px 0;overflow-wrap:anywhere}
 .footer a[aria-current="page"]{text-decoration:underline;text-underline-offset:.2em}
+
+/* Put reader controls in the article flow on narrow or touch-only screens. */
+@media(max-width:900px), (pointer:coarse) and (hover:none){
+  .focus-bar,
+  body.focus-mode .focus-bar{
+    position:static;
+    width:fit-content;
+    max-width:100%;
+    margin:0 auto 20px;
+    flex-wrap:wrap;
+    z-index:auto;
+  }
+  .focus-bar .focus-label{display:inline}
+  .focus-bar .focus-toggle{min-height:44px;transform:none;text-align:left}
+  .focus-bar .reader-size-button{width:44px;min-height:44px}
+}
