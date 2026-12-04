@@ -1655,10 +1655,17 @@ html[data-theme="dark"] .latest-article-link{color:#111512}
 @media(prefers-reduced-motion:reduce){.pixel-santa{display:none!important}}
 
 .santa-quip{
-  position:absolute;z-index:28;width:max-content;max-width:min(214px,calc(100vw - 16px));
+  position:absolute;left:0;top:0;z-index:28;width:max-content;max-width:min(214px,calc(100vw - 16px));
   border:1px solid var(--line);border-radius:8px;padding:8px 11px;background:var(--surface);
   color:var(--text);font-size:.875rem;line-height:1.35;box-shadow:0 4px 14px #0002;
   pointer-events:none;overflow-wrap:anywhere
+}
+.santa-quip:not(:empty)::after{
+  content:"";position:absolute;left:var(--santa-tail);bottom:-7px;transform:translateX(-50%);
+  border:7px solid transparent;border-top-color:var(--surface);border-bottom:0
+}
+.santa-quip.is-below-santa:not(:empty)::after{
+  top:-7px;bottom:auto;border-top:0;border-bottom:7px solid var(--surface)
 }
 .santa-quip:empty{border:0;padding:0;box-shadow:none}
 @media(prefers-reduced-motion:reduce){.santa-quip{display:none!important}}
