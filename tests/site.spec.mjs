@@ -526,3 +526,29 @@ test('pixel Santa respects reduced motion and can be stopped with Escape', async
   await page.keyboard.press('Escape');
   await expect(santa).toBeHidden();
 });
+
+test('Santa keeps his page position when a phone viewport shrinks or scrolls', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.clock.install();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => { Math.random = () => .99999; });
+  await page.goto('./');
+  const santa = page.locator('.pixel-santa');
+  await expect(santa).toBeVisible();
+  await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 200));
+  const position = () => santa.evaluate(node => {
+    const matrix = new DOMMatrix(getComputedStyle(node).transform);
+    return { x: matrix.m41, y: matrix.m42 };
+  });
+  const between = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const original = await position();
+  expect(original.y).toBeGreaterThan(650);
+  await page.setViewportSize({ width: 390, height: 550 });
+  await page.clock.runFor(116);
+  const resized = await position();
+  expect(between(original, resized)).toBeLessThan(30);
+  await page.evaluate(() => window.scrollTo({ top: 500, behavior: 'instant' }));
+  await page.clock.runFor(116);
+  expect(between(resized, await position())).toBeLessThan(30);
+  await expect(santa).toHaveCSS('position', 'absolute');
+});

@@ -1639,7 +1639,7 @@ html[data-theme="dark"] .latest-article-link{color:#111512}
 
 /* Decorative pixel runner: only its legs animate, not its vertical position. */
 .pixel-santa{
-  position:fixed;left:0;top:0;z-index:19;width:clamp(12px,2.1vw,18px);aspect-ratio:1;
+  position:absolute;left:0;top:0;z-index:19;width:clamp(12px,2.1vw,18px);aspect-ratio:1;
   pointer-events:none;user-select:none
 }
 .pixel-santa[hidden]{display:none}
