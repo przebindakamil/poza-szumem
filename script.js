@@ -1122,11 +1122,12 @@ if (readingBody) {
 function startPixelSanta() {
   if (!document.querySelector('body.home .home-follow')) return;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const sprite = document.createElement('div');
+  const sprite = document.createElement('button');
+  sprite.type = 'button';
   sprite.className = 'pixel-santa';
   sprite.hidden = true;
-  sprite.setAttribute('aria-hidden', 'true');
-  sprite.innerHTML = '<svg viewBox="0 0 12 12" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" focusable="false">' +
+  sprite.setAttribute('aria-label', 'Złap Mikołaja');
+  sprite.innerHTML = '<svg viewBox="0 0 12 12" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" focusable="false" aria-hidden="true">' +
     '<path fill="#342136" d="M4 0h5v1h2v3h1v3h-1v3H1V8H0V5h2V3h1V1h1z"/>' +
     '<path fill="#d42e3a" d="M4 1h5v1h1v2H3V3h1zM2 8h2v1h4V8h2v2H2z"/>' +
     '<path fill="#fff5df" d="M10 3h1v2h-1zM2 4h8v1H2zM2 6h1v1h1v1h4V7h1V6h1v2H9v1H3V8H2z"/>' +
@@ -1136,7 +1137,25 @@ function startPixelSanta() {
     '<path class="santa-stride-a" fill="#342136" d="M3 10h2v1H2v1H0v-1h2v-1zM7 10h2v1h3v1H9v-1H7z"/>' +
     '<path class="santa-stride-b" fill="#342136" d="M4 10h2v2H3v-1h1zM7 10h2v2H7z"/>' +
     '</svg>';
-  document.body.append(sprite);
+  const quip = document.createElement('div');
+  quip.className = 'santa-quip';
+  quip.setAttribute('role', 'status');
+  quip.setAttribute('aria-atomic', 'true');
+  document.body.append(sprite, quip);
+
+  const lines = [
+    'Nie złapałeś mnie. To kontrola jakości prezentów.',
+    'Pierniki zjadłem w ramach testów. Wynik: trzeba upiec drugą partię.',
+    'Renifery mają wolne. Dzisiaj rozwożę prezenty na piechotę.',
+    'Elfy zabrały mi sanie. Podobno źle parkowałem na dachach.',
+    'Jeden barszcz, dwanaście uszek, zero świadków.',
+    'Nie pytaj o listę grzecznych. Zgubiłem ją razem z drugą skarpetą.',
+    'Komin był za wąski. Następnym razem zamawiam paczkomat.',
+    'Pod choinką zostawiłem książkę. Z zakładką, bo bez zakładki to barbarzyństwo.'
+  ];
+  let lastLine = '';
+  let quipTimer;
+  let attempt;
 
   let frame = 0;
   let previousTime = 0;
@@ -1230,7 +1249,7 @@ function startPixelSanta() {
       const elapsed = previousTime ? Math.min(time - previousTime, 40) : 0;
       const fleeing = time < fleeUntil;
       sprite.classList.toggle('is-fleeing', fleeing);
-      if (goal) {
+      if (goal && document.activeElement !== sprite) {
         const dx = goal.x - point.x;
         const dy = goal.y - point.y;
         const remaining = Math.hypot(dx, dy);
@@ -1258,7 +1277,10 @@ function startPixelSanta() {
     cancelAnimationFrame(frame);
     frame = 0;
     previousTime = 0;
-    if (motion.matches || stopped) sprite.hidden = true;
+    if (motion.matches || stopped) {
+      sprite.hidden = true;
+      quip.textContent = '';
+    }
     if (motion.matches || document.hidden || stopped) return;
     dirty = true;
     frame = requestAnimationFrame(step);
@@ -1271,8 +1293,53 @@ function startPixelSanta() {
     chooseGoal(threat);
     fleeUntil = time + 700;
   }
+  function say(linePoint) {
+    if (sprite.hidden) return;
+    const pool = lines.filter(line => line !== lastLine);
+    lastLine = pool[Math.floor(Math.random() * pool.length)];
+    clearTimeout(quipTimer);
+    quip.textContent = lastLine;
+    const view = window.visualViewport;
+    const left = window.scrollX + (view?.offsetLeft || 0) + 8;
+    const top = window.scrollY + (view?.offsetTop || 0) + 8;
+    const right = left + (view?.width || document.documentElement.clientWidth) - 16;
+    const bottom = top + (view?.height || innerHeight) - 16;
+    const x = Math.max(left, Math.min(right - quip.offsetWidth, linePoint.x + bounds.size / 2 - quip.offsetWidth / 2));
+    const above = linePoint.y - quip.offsetHeight - 8;
+    const y = above >= top ? above : Math.max(top, Math.min(bottom - quip.offsetHeight, linePoint.y + bounds.size + 8));
+    quip.style.left = x + 'px';
+    quip.style.top = y + 'px';
+    quipTimer = setTimeout(() => { quip.textContent = ''; }, 4500);
+  }
+
+  const isControl = target => target instanceof Element &&
+    target.closest('a, button, input, select, textarea, label, summary, [role="button"], [role="link"], [contenteditable]');
+  function touchStart(event) {
+    attempt = null;
+    if (point && !sprite.hidden && event.button === 0 && !isControl(event.target)) {
+      const centre = { x: point.x + bounds.size / 2, y: point.y + bounds.size / 2 };
+      const target = { x: event.clientX + window.scrollX, y: event.clientY + window.scrollY };
+      if (distance(centre, target) <= 17) {
+        attempt = { ...target, position: { ...point }, time: performance.now(), scroll: window.scrollY };
+      }
+    }
+    approach(event);
+  }
+
+  function catchClick(event) {
+    const hit = attempt;
+    attempt = null;
+    if (!hit || !event.detail || isControl(event.target) || window.scrollY !== hit.scroll ||
+        performance.now() - hit.time > 800 || window.getSelection()?.toString()) return;
+    const target = { x: event.clientX + window.scrollX, y: event.clientY + window.scrollY };
+    if (distance(hit, target) <= 14) say(hit.position);
+  }
+  sprite.addEventListener('click', () => { if (point) say(point); });
+
   window.addEventListener('pointermove', approach, { passive: true });
-  window.addEventListener('pointerdown', approach, { passive: true });
+  window.addEventListener('pointerdown', touchStart, { passive: true });
+  window.addEventListener('pointercancel', () => { attempt = null; }, { passive: true });
+  document.addEventListener('click', catchClick);
   const refreshBounds = () => { dirty = true; };
   window.addEventListener('resize', refreshBounds, { passive: true });
   window.addEventListener('scroll', refreshBounds, { passive: true });

@@ -489,10 +489,10 @@ test('pixel Santa runs continuously and flees a nearby pointer without a hide bu
   await page.goto('./');
   const santa = page.locator('.pixel-santa');
   await expect(santa).toBeVisible();
-  await expect(santa).toHaveAttribute('aria-hidden', 'true');
+  await expect(santa).toHaveAccessibleName('Złap Mikołaja');
   await expect(santa).toHaveCSS('pointer-events', 'none');
   await expect(santa.locator('.santa-stride-a')).toHaveCSS('animation-iteration-count', 'infinite');
-  await expect(page.getByRole('button', { name: /Mikołaja/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Ukryj Mikołaja' })).toHaveCount(0);
   const box = () => santa.boundingBox();
   const first = await box();
   await page.clock.runFor(220);
@@ -551,4 +551,34 @@ test('Santa keeps his page position when a phone viewport shrinks or scrolls', a
   await page.clock.runFor(116);
   expect(between(resized, await position())).toBeLessThan(30);
   await expect(santa).toHaveCSS('position', 'absolute');
+});
+
+test('catching the runner shows different holiday lines and does not intercept navigation', async ({ page }) => {
+  await page.clock.install();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => { Math.random = () => .99999; });
+  await page.goto('./');
+  const santa = page.getByRole('button', { name: 'Złap Mikołaja' });
+  await expect(santa).toBeVisible();
+  await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 150));
+  const coords = await santa.boundingBox();
+  if (test.info().project.use.hasTouch) {
+    await page.touchscreen.tap(coords.x + coords.width / 2, coords.y + coords.height / 2);
+  } else {
+    await page.mouse.click(coords.x + coords.width / 2, coords.y + coords.height / 2);
+  }
+  const bubble = page.locator('.santa-quip');
+  await expect(bubble).not.toBeEmpty();
+  const firstLine = await bubble.textContent();
+  expect(await bubble.evaluate(node => {
+    const rect = node.getBoundingClientRect();
+    return rect.left >= 0 && rect.right <= innerWidth && rect.top >= 0 && rect.bottom <= innerHeight;
+  })).toBe(true);
+  await santa.focus();
+  await page.keyboard.press('Enter');
+  await expect(bubble).not.toHaveText(firstLine);
+  await page.clock.fastForward(4700);
+  await expect(bubble).toBeEmpty();
+  await page.locator('.latest-article-link').click();
+  await expect(santa).toHaveCount(0);
 });
