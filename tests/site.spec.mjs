@@ -451,3 +451,34 @@ test('readers can find the project and follow the existing RSS feed without Java
     await context.close();
   }
 });
+
+test('narrow reader controls sit before the text and never follow a scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./artykuly/jak-fregata-zasypia-nad-oceanem.html');
+  const controls = page.getByRole('group', { name: 'Ustawienia czytania' });
+  const focus = controls.getByRole('button', { name: 'Tryb skupienia', exact: true });
+  const larger = controls.getByRole('button', { name: 'A+: powiększ tekst' });
+  await expect(controls).toBeVisible();
+  expect(await controls.evaluate(node => getComputedStyle(node).position)).toBe('static');
+  expect(await controls.evaluate(node => node.getBoundingClientRect().bottom
+    <= document.querySelector('.article-reading-layout').getBoundingClientRect().top)).toBe(true);
+  expect(await controls.evaluate(node => node.getBoundingClientRect().top
+    >= document.querySelector('.article-hero-media').getBoundingClientRect().bottom)).toBe(true);
+  expect(await focus.evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  await larger.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('html')).toHaveAttribute('data-reader-size', 'large');
+  await focus.click();
+  const exit = controls.getByRole('button', { name: 'Wyjdź z trybu skupienia', exact: true });
+  await expect(exit).toHaveAttribute('aria-pressed', 'true');
+  await expect(exit).toHaveText('Wyjdź z trybu skupienia');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.locator('.article-body p').last().scrollIntoViewIfNeeded();
+  await expect(controls).not.toBeInViewport();
+  await page.keyboard.press('Escape');
+  await expect(focus).toHaveAttribute('aria-pressed', 'false');
+  await expect(focus).toBeFocused();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-reader-size', 'large');
+});
