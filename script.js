@@ -1118,93 +1118,167 @@ if (readingBody) {
   } catch (_) {}
 }
 
-// A small, optional home-page easter egg. It does not get pointer or keyboard events.
+// Decorative running Santa: the chase never intercepts an ordinary tap or click.
 function startPixelSanta() {
-  const panel = document.querySelector('body.home .home-follow');
-  if (!panel) return;
+  if (!document.querySelector('body.home .home-follow')) return;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const key = 'poza-szumem-hide-santa-v1';
-  let hidden = false;
-  try { hidden = localStorage.getItem(key) === '1'; } catch (_) {}
-
-  const toggle = document.createElement('button');
-  toggle.type = 'button';
-  toggle.className = 'santa-toggle';
-  panel.append(toggle);
-
   const sprite = document.createElement('div');
   sprite.className = 'pixel-santa';
   sprite.hidden = true;
   sprite.setAttribute('aria-hidden', 'true');
   sprite.innerHTML = '<svg viewBox="0 0 12 12" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" focusable="false">' +
-    '<path fill="#342136" d="M4 0h5v1h2v3h1v3h-1v3h-1v2H2v-2H1V8H0V5h2V3h1V1h1z"/>' +
+    '<path fill="#342136" d="M4 0h5v1h2v3h1v3h-1v3H1V8H0V5h2V3h1V1h1z"/>' +
     '<path fill="#d42e3a" d="M4 1h5v1h1v2H3V3h1zM2 8h2v1h4V8h2v2H2z"/>' +
     '<path fill="#fff5df" d="M10 3h1v2h-1zM2 4h8v1H2zM2 6h1v1h1v1h4V7h1V6h1v2H9v1H3V8H2z"/>' +
     '<path fill="#f3ae83" d="M3 5h6v2H8v1H4V7H3z"/>' +
-    '<path fill="#342136" d="M4 6h1v1H4zM7 6h1v1H7zM3 10h6v1H3z"/>' +
-    '<path fill="#ffd160" d="M5 10h2v1H5z"/>' +
-    '<path fill="#342136" d="M2 11h3v1H2zM7 11h3v1H7z"/>' +
+    '<path fill="#342136" d="M4 6h1v1H4zM7 6h1v1H7zM3 9h6v1H3z"/>' +
+    '<path fill="#ffd160" d="M5 9h2v1H5z"/>' +
+    '<path class="santa-stride-a" fill="#342136" d="M3 10h2v1H2v1H0v-1h2v-1zM7 10h2v1h3v1H9v-1H7z"/>' +
+    '<path class="santa-stride-b" fill="#342136" d="M4 10h2v2H3v-1h1zM7 10h2v2H7z"/>' +
     '</svg>';
   document.body.append(sprite);
 
-  let timer;
-  let frame;
+  let frame = 0;
+  let previousTime = 0;
+  let fleeUntil = 0;
   let point;
-  function place(force = false) {
-    if (hidden || motion.matches || document.hidden) return;
-    const width = document.documentElement.clientWidth;
-    const height = document.documentElement.clientHeight;
-    const size = parseFloat(getComputedStyle(sprite).width);
-    const top = Math.max(12, Math.ceil(document.querySelector('.site-header')?.getBoundingClientRect().bottom || 0) + 12);
-    const bottom = height - size - 4;
-    const occupied = [...document.querySelectorAll('header, a, button, input, select, summary, h1, h2, h3, p, img, dialog[open]')]
-      .map(node => node.getBoundingClientRect())
-      .filter(rect => rect.width && rect.height && rect.bottom >= top && rect.top <= height);
-    const safe = ({x, y}) => x >= 1 && x + size < width && y >= top && y <= bottom &&
-      occupied.every(rect => x + size <= rect.left || x >= rect.right || y + size <= rect.top || y - 8 >= rect.bottom);
+  let goal;
+  let dirty = true;
+  let checkedAt = -Infinity;
+  let stopped = false;
+  let bounds;
+  let spots = [];
+  let obstacles = [];
+  const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const clear = p => obstacles.every(rect =>
+    p.x + bounds.size <= rect.left || p.x >= rect.right ||
+    p.y + bounds.size <= rect.top || p.y >= rect.bottom);
 
-    if (!force && !sprite.hidden && point && safe(point)) return;
-    const choices = [];
-    if (bottom >= top) {
-      for (let row = 0; row <= 8; row++) {
-        const y = Math.round(top + (bottom - top) * row / 8);
-        for (const x of [1, width - size - 1, ...[.18, .34, .50, .66, .82].map(mark => Math.round(width * mark - size / 2))]) {
-          const candidate = {x, y};
-          if (safe(candidate) && (!point || Math.hypot(x - point.x, y - point.y) >= 20)) choices.push(candidate);
+  function measure(time) {
+    const size = parseFloat(getComputedStyle(sprite).width);
+    const right = document.documentElement.clientWidth - size - 1;
+    const top = Math.max(12, Math.ceil(document.querySelector('.site-header')?.getBoundingClientRect().bottom || 0) + 10);
+    const bottom = document.documentElement.clientHeight - size - 4;
+    bounds = { size, right, top, bottom };
+    obstacles = [...document.querySelectorAll('a, button, input, select, summary, h1, h2, h3, p, img, [role="dialog"]:not([hidden])')]
+      .map(node => node.getBoundingClientRect())
+      .filter(rect => rect.width && rect.height && rect.bottom >= top && rect.top <= bottom + size);
+    spots = [];
+    if (bottom >= top && right > 1) {
+      for (let row = 0; row <= 7; row++) {
+        const y = top + (bottom - top) * row / 7;
+        for (const fraction of [0, .22, .40, .60, .78, 1]) {
+          const candidate = { x: 1 + (right - 1) * fraction, y };
+          if (clear(candidate)) spots.push(candidate);
         }
       }
     }
-    const next = choices[Math.floor(Math.random() * choices.length)] || (point && safe(point) ? point : null);
-    sprite.hidden = !next;
-    if (!next) return;
-    point = next;
-    sprite.style.left = point.x + 'px';
-    sprite.style.top = point.y + 'px';
+    dirty = false;
+    checkedAt = time;
+  }
+
+  function clearRun(from, to) {
+    const steps = Math.ceil(distance(from, to) / 9);
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      if (!clear({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t })) return false;
+    }
+    return true;
+  }
+
+  function chooseGoal(threat) {
+    if (!point) return;
+    if (!clear(point)) {
+      // Scrolling can put text under an existing position. Run out; never snap to a new spot.
+      goal = spots.reduce((best, spot) => !best || distance(point, spot) < distance(point, best) ? spot : best, null);
+      return;
+    }
+    const reachable = spots.filter(spot => distance(point, spot) >= 18 && clearRun(point, spot));
+    if (threat) {
+      const away = reachable.filter(spot => distance(spot, threat) > distance(point, threat));
+      if (away.length) {
+        goal = away.reduce((best, spot) => distance(spot, threat) > distance(best, threat) ? spot : best);
+        return;
+      }
+    }
+    goal = reachable[Math.floor(Math.random() * reachable.length)] || null;
+  }
+
+  function step(time) {
+    frame = 0;
+    if (motion.matches || document.hidden || stopped) return;
+    if (!bounds || (dirty && time - checkedAt > 90)) {
+      measure(time);
+      if (point && bounds.bottom >= bounds.top) {
+        point.x = Math.min(bounds.right, Math.max(1, point.x));
+        point.y = Math.min(bounds.bottom, Math.max(bounds.top, point.y));
+        if (!goal || goal.x > bounds.right || goal.y < bounds.top || goal.y > bounds.bottom || !clearRun(point, goal)) chooseGoal();
+      }
+    }
+    if (!point && spots.length) {
+      const sides = spots.filter(spot => spot.x === 1 || spot.x === bounds.right);
+      const pool = sides.length ? sides : spots;
+      point = { ...pool[Math.floor(Math.random() * pool.length)] };
+      chooseGoal();
+    }
+    if (point && bounds.bottom >= bounds.top) {
+      sprite.hidden = false;
+      const elapsed = previousTime ? Math.min(time - previousTime, 40) : 0;
+      const fleeing = time < fleeUntil;
+      sprite.classList.toggle('is-fleeing', fleeing);
+      if (goal) {
+        const dx = goal.x - point.x;
+        const dy = goal.y - point.y;
+        const remaining = Math.hypot(dx, dy);
+        const travel = elapsed * (fleeing ? .29 : .085);
+        if (remaining <= travel) {
+          point = { ...goal };
+          chooseGoal();
+        } else if (remaining) {
+          point.x += dx / remaining * travel;
+          point.y += dy / remaining * travel;
+        }
+        if (Math.abs(dx) > 2) sprite.classList.toggle('faces-left', dx < 0);
+      } else if (dirty || time - checkedAt > 350) {
+        dirty = true;
+      }
+      sprite.style.transform = 'translate3d(' + point.x.toFixed(2) + 'px,' + point.y.toFixed(2) + 'px,0)';
+    } else {
+      sprite.hidden = true;
+    }
+    previousTime = time;
+    frame = requestAnimationFrame(step);
   }
 
   function sync() {
-    clearInterval(timer);
-    toggle.hidden = motion.matches;
-    toggle.textContent = hidden ? 'Pokaż Mikołaja' : 'Ukryj Mikołaja';
+    cancelAnimationFrame(frame);
+    frame = 0;
+    previousTime = 0;
     sprite.hidden = true;
-    point = null;
-    if (hidden || motion.matches || document.hidden) return;
-    place(true);
-    timer = setInterval(() => place(true), 3000);
+    if (motion.matches || document.hidden || stopped) return;
+    dirty = true;
+    frame = requestAnimationFrame(step);
   }
-
-  toggle.addEventListener('click', () => {
-    hidden = !hidden;
-    try { localStorage.setItem(key, hidden ? '1' : '0'); } catch (_) {}
-    sync();
-  });
-  const recheck = () => {
-    if (hidden || motion.matches || document.hidden || frame) return;
-    frame = requestAnimationFrame(() => { frame = null; place(); });
-  };
-  window.addEventListener('resize', recheck, { passive: true });
-  window.addEventListener('scroll', recheck, { passive: true });
+  function approach(event) {
+    if (!frame || !point || sprite.hidden) return;
+    const time = performance.now();
+    const threat = { x: event.clientX - bounds.size / 2, y: event.clientY - bounds.size / 2 };
+    if (distance(point, threat) > 55 || fleeUntil - time > 380) return;
+    chooseGoal(threat);
+    fleeUntil = time + 700;
+  }
+  window.addEventListener('pointermove', approach, { passive: true });
+  window.addEventListener('pointerdown', approach, { passive: true });
+  window.addEventListener('resize', () => { dirty = true; }, { passive: true });
+  window.addEventListener('scroll', () => { dirty = true; }, { passive: true });
+  window.addEventListener('load', () => { dirty = true; }, { once: true });
   document.addEventListener('visibilitychange', sync);
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !event.defaultPrevented && !stopped) {
+      stopped = true;
+      sync();
+    }
+  });
   motion.addEventListener?.('change', sync);
   sync();
 }
