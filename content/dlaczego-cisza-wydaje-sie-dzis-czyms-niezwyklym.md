@@ -1,7 +1,7 @@
 ---
 title: "Dlaczego cisza wydaje się dziś czymś niezwykłym"
 excerpt: "O świecie, w którym każdą wolną chwilę można wypełnić dźwiękiem, i o tym, co tracimy, kiedy nie zostawiamy miejsca na własne myśli."
-date: "2026-10-14"
+date: "2026-12-07"
 category: "rozwoj"
 author: "Poza Szumem"
 series: "Uważna codzienność"
@@ -9,21 +9,21 @@ keywords: ["cisza", "uwaga", "psychologia", "nuda", "odpoczynek", "technologia"]
 sources:
   - title: "Wilson i in. — Just think: The challenges of the disengaged mind, Science (2014)"
     url: "https://doi.org/10.1126/science.1250830"
-  - title: "Kahneman i in. — A survey method for characterizing daily life: The day reconstruction method, Science (2004)"
-    url: "https://doi.org/10.1126/science.1103572"
+  - title: "Westgate, Wilson i Gilbert — With a little help for our thoughts: Making it easier to think for pleasure, Emotion (2017)"
+    url: "https://pubmed.ncbi.nlm.nih.gov/28191992/"
 ---
 
-Kiedyś cisza pojawiała się sama. Czekała w autobusie, w kolejce na poczcie, podczas spaceru do sklepu. Była obecna między zakończeniem jednej czynności a rozpoczęciem następnej. Nie zawsze przyjemna i nie zawsze pożądana, ale zwyczajna. Dzisiaj te same chwile można wypełnić niemal bez wysiłku. Wystarczy wyjąć telefon, włączyć podcast, przewinąć kilka wiadomości albo pozwolić, żeby kolejny film rozpoczął się automatycznie. Dźwięk i obraz przychodzą do nas szybciej, niż zdążymy zdecydować, czy w ogóle ich potrzebujemy.
+Woda na herbatę jeszcze się nie zagotowała. Na ekranie telefonu jest akurat dość miejsca na jedną wiadomość, ale można też zostawić go na blacie i posłuchać, jak szum czajnika staje się coraz głośniejszy. To niewielki wybór, jeden z tych, których zwykle nawet nie uważamy za wybory. Odkąd nagrania, rozmowy i filmy mieszczą się w kieszeni, łatwo wypełnić również momenty, na które nie planowaliśmy niczego.
 
-Nie jest to opowieść o tym, że dawniej ludzie żyli mądrzej. W przeszłości cisza również bywała trudna, a możliwość słuchania muzyki podczas monotonnej pracy mogła przynosić ulgę. Różnica tkwi raczej w dostępności. Przez większą część historii człowiek nie mógł zabrać ze sobą nieograniczonej biblioteki nagrań, rozmów i rozrywki. Teraz może. Pytanie nie brzmi więc, czy powinniśmy z tej możliwości zrezygnować, lecz co dzieje się z naszym doświadczeniem dnia, kiedy niemal każda przerwa zostaje natychmiast zagospodarowana.
-
-Wyobraźmy sobie kilka minut przed spotkaniem. Nie ma nic pilnego do zrobienia. Jeszcze niedawno można było popatrzeć przez okno, zastanowić się nad rozpoczętą rozmową albo po prostu poczekać. Dziś dłoń często sięga po telefon wcześniej, niż pojawi się świadoma myśl o jego użyciu. Ten gest nie musi wynikać z uzależnienia ani z jakiejś głębokiej niezdolności do skupienia. Jest po prostu łatwy. Urządzenie oferuje natychmiastową zmianę stanu: z oczekiwania do aktywności, z niewiedzy do wiadomości, z lekkiego dyskomfortu do czegoś znajomego.
+Nie wiadomo stąd, czy dawniej ludzie częściej cieszyli się ciszą albo więcej czasu poświęcali własnym myślom. Czekanie potrafiło się dłużyć także bez telefonu, a muzyka czy radio mogły przynosić ulgę podczas monotonnej pracy. Inna jest dostępność: na przystanku, w kolejce albo przed spotkaniem treść można dziś włączyć bez wcześniejszego planu. Ciekawsze od porównywania epok jest pytanie, czego właściwie oczekujemy od kilku minut, w których nikt nam niczego nie podsuwa.
 
 ## Trudność bycia sam na sam z myślami
 
-W 2014 roku grupa badaczy kierowana przez Timothy'ego Wilsona opublikowała w „Science” serię eksperymentów dotyczących doświadczenia pozostawania sam na sam z własnymi myślami. Uczestników proszono, by przez krótki czas siedzieli bez zajmowania się czymkolwiek innym i próbowali po prostu myśleć. Dla wielu osób nie było to szczególnie przyjemne. W jednym z eksperymentów część uczestników wolała nawet samodzielnie zaaplikować sobie nieprzyjemny bodziec elektryczny, niż spędzić cały wyznaczony czas bez zewnętrznego zajęcia.
+W 2014 roku grupa badaczy kierowana przez Timothy'ego Wilsona opublikowała w „Science” serię eksperymentów dotyczących doświadczenia pozostawania sam na sam z własnymi myślami. Uczestników proszono, by przez krótki czas siedzieli bez zajmowania się czymkolwiek innym i próbowali po prostu myśleć. Dla wielu osób nie było to szczególnie przyjemne. W jednym z eksperymentów część uczestników użyła dostępnego przycisku, który wywoływał nieprzyjemny bodziec elektryczny. To nie znaczy, że każdy z nich wolał ból od myślenia; badanie rejestrowało użycie przycisku, nie jego powód.
 
 To jeden z tych wyników, które świetnie nadają się na sensacyjny nagłówek, ale łatwo wyciągnąć z niego za daleko idące wnioski. Eksperyment nie dowodzi, że ludzie nie potrafią myśleć ani że cisza jest dla nas z natury nie do zniesienia. Badani znaleźli się w sztucznej sytuacji laboratoryjnej, a wyniki zależały od konkretnego zadania i warunków. Pokazały jednak coś interesującego: nawet kiedy nic nas nie rozprasza, nie zawsze umiemy uczynić z własnego myślenia satysfakcjonujące zajęcie. Umysł nie działa jak książka, którą można otworzyć na dowolnej stronie i natychmiast zacząć czytać.
+
+W późniejszej serii eksperymentów Erin Westgate i współpracownicy sprawdzili, czy pomaga podpowiedź: uczestnicy mieli pod ręką listę przyjemnych tematów, które wcześniej sami wybrali. Z taką podporą zadanie było łatwiejsze i przyjemniejsze. To węższy wniosek niż zalecenie codziennej ciszy: chodziło o celowe myślenie dla przyjemności, nie o ciszę w pomieszczeniu ani o skutki odkładania telefonu.
 
 Być może dlatego tak chętnie przyjmujemy gotowe historie. Podcast prowadzi myśl od początku do końca. Film podsuwa obraz, tempo i emocje. Krótki materiał w telefonie nie wymaga nawet decyzji, co wybrać dalej. Własne myśli są mniej uporządkowane. Wracają do niedokończonej rozmowy, do planu na weekend, do sprawy, którą od tygodnia odkładamy. Nie mają redaktora ani przycisku pomijania fragmentów. Czasem prowadzą w miejsca, których nie chcieliśmy odwiedzać.
 
@@ -43,7 +43,7 @@ Cisza nie rozwiązuje automatycznie tego problemu. Potrafi być niezręczna, szc
 
 Wiele ważnych chwil dnia nie ma własnej nazwy. To droga z parkingu do domu, kilka minut przed zaśnięciem, czekanie na zagotowanie wody. Z perspektywy kalendarza wyglądają jak puste przestrzenie między rzeczami istotnymi. Łatwo więc potraktować je jako materiał do wykorzystania. Można wtedy odsłuchać fragment książki, odpisać na wiadomość, sprawdzić wynik meczu. Czas zostaje zagospodarowany, a my mamy poczucie, że nie przepuszczamy go przez palce.
 
-Tymczasem dzień składa się nie tylko z wydarzeń, ale także z przejść między nimi. Po trudnym spotkaniu potrzebujemy czasem kilku minut, żeby zrozumieć, co właściwie się wydarzyło. Przed powrotem do domu dobrze bywa zostawić za sobą część napięcia z pracy. Po przeczytaniu czegoś poruszającego warto niekiedy przez chwilę nie czytać niczego następnego. Jeśli wszystkie te przerwy wypełnimy kolejną historią, pozbawiamy się okazji do spokojnego domknięcia poprzedniej.
+Tymczasem dzień składa się nie tylko z wydarzeń, ale także z przejść między nimi. Po trudnym spotkaniu potrzebujemy czasem kilku minut, żeby zrozumieć, co właściwie się wydarzyło. Przed powrotem do domu dobrze bywa zostawić za sobą część napięcia z pracy. Po przeczytaniu czegoś poruszającego warto niekiedy przez chwilę nie czytać niczego następnego. Kiedy w taką przerwę wchodzi kolejna opowieść, poprzednia nie zawsze ma czas wybrzmieć.
 
 Nie trzeba urządzać z ciszy nowego obowiązku. Nie musi ona mieć aplikacji, licznika ani ambitnego planu. Można po prostu od czasu do czasu nie włączać niczego, kiedy pojawi się wolna chwila. Nie po to, żeby poprawić koncentrację o określony procent albo stać się bardziej produktywnym, lecz żeby sprawdzić, co dzieje się w głowie, gdy nikt przez moment nie próbuje zwrócić naszej uwagi.
 
