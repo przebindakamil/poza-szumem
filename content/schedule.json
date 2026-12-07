@@ -364,6 +364,13 @@
       "category": "rozwoj",
       "status": "ready",
       "notes": "Magazynowy esej o krótkich przerwach; wyniki badań nad celowym myśleniem oddzielone od tezy o zmianie codziennych nawyków."
+    },
+    {
+      "date": "2026-12-08",
+      "title": "Dlaczego beton potrafi twardnieć pod wodą",
+      "category": "dom",
+      "status": "ready",
+      "notes": "Hydratacja cementu i betonowanie pali od dna; woda jako reagent i ryzyko wypłukania zaczynu."
     }
   ]
 }
