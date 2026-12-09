@@ -385,6 +385,27 @@
       "category": "sport",
       "status": "ready",
       "notes": "Granice transportu tlenu, zasada Ficka i różnica między VO₂max a wynikiem w biegu."
+    },
+    {
+      "date": "2026-12-11",
+      "title": "Jak sztuczna inteligencja nauczyła się przewidywać strukturę białek",
+      "category": "ai",
+      "status": "ready",
+      "notes": "AlphaFold2, test CASP14 i różnica między lokalną wiarygodnością a wzajemnym położeniem domen."
+    },
+    {
+      "date": "2026-12-12",
+      "title": "Jak odczytuje się teksty ze zwęglonych papirusów",
+      "category": "kultura",
+      "status": "ready",
+      "notes": "Tomografia PHerc. 1667, wirtualne rozwijanie i niezależny odczyt zachowanych kolumn."
+    },
+    {
+      "date": "2026-12-13",
+      "title": "Dlaczego kontynenty nieustannie zmieniają położenie",
+      "category": "swiat",
+      "status": "ready",
+      "notes": "Pomiary GPS na Islandii, pasy magnetyczne na dnie i mechanika ruchu płyt."
     }
   ]
 }
