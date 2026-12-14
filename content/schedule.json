@@ -406,6 +406,13 @@
       "category": "swiat",
       "status": "ready",
       "notes": "Pomiary GPS na Islandii, pasy magnetyczne na dnie i mechanika ruchu płyt."
+    },
+    {
+      "date": "2026-12-14",
+      "title": "Jak wombat robi kostki bez foremki",
+      "category": "zwierzeta",
+      "status": "ready",
+      "notes": "Jak różna sztywność ściany jelita pozwala formować narożniki."
     }
   ]
 }
