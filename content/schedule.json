@@ -413,6 +413,20 @@
       "category": "zwierzeta",
       "status": "ready",
       "notes": "Jak różna sztywność ściany jelita pozwala formować narożniki."
+    },
+    {
+      "date": "2026-12-15",
+      "title": "Co zostaje w głowie, kiedy zamkniesz książkę",
+      "category": "rozwoj",
+      "status": "ready",
+      "notes": "Próby przypominania treści i informacja zwrotna po lekturze."
+    },
+    {
+      "date": "2026-12-16",
+      "title": "Jak pompa ciepła ogrzewa dom zimnym powietrzem",
+      "category": "dom",
+      "status": "ready",
+      "notes": "Obieg czynnika, praca pompy na mrozie, COP i odszranianie."
     }
   ]
 }
