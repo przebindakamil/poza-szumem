@@ -427,6 +427,34 @@
       "category": "dom",
       "status": "ready",
       "notes": "Obieg czynnika, praca pompy na mrozie, COP i odszranianie."
+    },
+    {
+      "date": "2026-12-17",
+      "title": "Kiedy dwie inwestycje zachowują się jak jedna",
+      "category": "finanse",
+      "status": "ready",
+      "notes": "Korelacja, zmienność i historyczna zmiana zachowania akcji i obligacji."
+    },
+    {
+      "date": "2026-12-18",
+      "title": "Jak komputer nauczył się grać sam ze sobą",
+      "category": "ai",
+      "status": "ready",
+      "notes": "Samodzielna gra, poszukiwanie ruchów i nauka AlphaGo Zero."
+    },
+    {
+      "date": "2026-12-19",
+      "title": "Dlaczego mięśnie drżą, choć próbujesz się nie ruszać",
+      "category": "sport",
+      "status": "ready",
+      "notes": "Jednostki motoryczne i wahania siły podczas zmęczenia."
+    },
+    {
+      "date": "2026-12-20",
+      "title": "Co van Eyck zmienił, zanim skończył portret",
+      "category": "kultura",
+      "status": "ready",
+      "notes": "Reflektografia ujawnia wcześniejszy obrys lustra i zmianę ustawienia ręki."
     }
   ]
 }
