@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-03",
+  "updated": "2026-12-27",
   "items": [
     {
       "date": "2026-10-14",
@@ -455,6 +455,55 @@
       "category": "kultura",
       "status": "ready",
       "notes": "Reflektografia ujawnia wcześniejszy obrys lustra i zmianę ustawienia ręki."
+    },
+    {
+      "date": "2026-12-28",
+      "title": "Rekiny, które wyczuwają elektryczność ukrytą w piasku",
+      "category": "zwierzeta",
+      "status": "ready",
+      "notes": "Ampułki Lorenziniego pozwalają wykrywać słabe pola elektryczne żywych organizmów; zmysł działa na krótkim dystansie i uzupełnia wzrok oraz węch."
+    },
+    {
+      "date": "2026-12-29",
+      "title": "Dlaczego świetny wynik testu AI może być złudzeniem",
+      "category": "ai",
+      "status": "ready",
+      "notes": "Zanieczyszczenie benchmarków może zawyżać wyniki; liczy się generalizacja na świeże, przeformułowane zadania."
+    },
+    {
+      "date": "2026-12-30",
+      "title": "Bieganie nie polega tylko na tym, ile tlenu potrafisz pobrać",
+      "category": "sport",
+      "status": "ready",
+      "notes": "Ekonomia biegu to koszt energetyczny tempa; popularne pojedyncze wskaźniki techniki słabo przewidują indywidualny wynik."
+    },
+    {
+      "date": "2026-12-31",
+      "title": "Dlaczego długie obligacje mocniej reagują na zmianę stóp",
+      "category": "finanse",
+      "status": "ready",
+      "notes": "Duration opisuje wrażliwość ceny na rentowność i zależy od rozkładu przepływów, nie tylko od daty wykupu."
+    },
+    {
+      "date": "2027-01-01",
+      "title": "Zorza polarna nie jest światłem ze Słońca",
+      "category": "swiat",
+      "status": "ready",
+      "notes": "Energia wiatru słonecznego trafia do magnetosfery, a światło powstaje dopiero podczas zderzeń cząstek z gazami atmosfery."
+    },
+    {
+      "date": "2027-01-02",
+      "title": "Zimny pas na ścianie może być śladem mostka termicznego",
+      "category": "dom",
+      "status": "ready",
+      "notes": "Przerwana ciągłość izolacji obniża temperaturę powierzchni i może sprzyjać kondensacji; diagnoza musi odróżnić mostek od przecieku i wentylacji."
+    },
+    {
+      "date": "2027-01-03",
+      "title": "Antyczne rzeźby nie były białe",
+      "category": "kultura",
+      "status": "ready",
+      "notes": "Ślady pigmentów i analizy materiałowe pokazują polichromię rzeźb greckich i rzymskich; rekonstrukcje trzeba odróżniać od dowodów."
     }
   ]
 }
